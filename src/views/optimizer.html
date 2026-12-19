@@ -1,0 +1,89 @@
+
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1.2fr 0.8fr;
+                gap: 15px;
+                flex-grow: 1;
+                min-height: 500px;
+              "
+            >
+              <!-- Left: Cleanup Targets -->
+              <div
+                class="card"
+                style="display: flex; flex-direction: column; padding: 20px; gap: 15px"
+              >
+                <h3 style="margin: 0; font-size: 16px; color: var(--accent)">
+                  🎯 Bereinigungs-Ziele (Oberverzeichnisse)
+                </h3>
+                <div
+                  id="optimizer-targets-list"
+                  style="
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    overflow-y: auto;
+                    max-height: 420px;
+                    padding-right: 5px;
+                  "
+                >
+                  <!-- Target cards will be dynamically inserted here -->
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                    margin-top: auto;
+                    padding-top: 10px;
+                    border-top: 1px solid var(--divider);
+                  "
+                >
+                  <button id="opt-btn-scan" class="btn btn-primary">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>Neu Scannen</span>
+                  </button>
+                  <button id="opt-btn-cleanmgr" class="btn btn-secondary">
+                    <i data-lucide="sliders"></i>
+                    <span>Datenträgerbereinigung</span>
+                  </button>
+                  <button id="opt-btn-iconcache" class="btn btn-secondary">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>Icon Cache leeren</span>
+                  </button>
+                  <button id="opt-btn-avclean" class="btn btn-danger">
+                    <i data-lucide="shield-alert"></i>
+                    <span>AV Registry säubern</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right: Log -->
+              <div class="card" style="display: flex; flex-direction: column; padding: 20px">
+                <h3 style="margin: 0 0 10px 0; font-size: 16px; color: var(--text-secondary)">
+                  📄 Protokoll (Zusammenfassung)
+                </h3>
+                <textarea
+                  id="opt-log-output"
+                  class="log-textarea"
+                  title="Protokoll (Zusammenfassung)"
+                  style="
+                    flex-grow: 1;
+                    font-family: Consolas, monospace;
+                    background: var(--bg-dark);
+                    border: 1px solid var(--border);
+                    color: var(--text-primary);
+                    padding: 10px;
+                    border-radius: 6px;
+                    resize: none;
+                    font-size: 12px;
+                    height: 100%;
+                  "
+                  readonly
+                >
+[*] Klicke "Neu Scannen" um Dateistatistiken abzufragen.
+</textarea
+                >
+              </div>
+            </div>
+          

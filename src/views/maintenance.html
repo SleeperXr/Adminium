@@ -1,0 +1,292 @@
+
+            <div
+              style="display: flex; flex-direction: column; gap: 15px; flex-grow: 1; height: 100%"
+            >
+              <!-- Toolbar -->
+              <div
+                class="card"
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  padding: 12px 20px;
+                  gap: 15px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-grow: 1;
+                    max-width: 400px;
+                  "
+                >
+                  <i data-lucide="search" style="color: var(--text-muted); width: 18px"></i>
+                  <input
+                    type="text"
+                    id="maint-search-input"
+                    placeholder="Wartungsbefehl suchen..."
+                    style="
+                      width: 100%;
+                      padding: 6px 10px;
+                      border: 1px solid var(--border);
+                      border-radius: 4px;
+                      background: var(--bg-dark);
+                      color: var(--text-primary);
+                      font-size: 13px;
+                    "
+                  />
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="font-size: 13px; font-weight: 500; color: var(--text-secondary)"
+                    >⚙️ Expertenmodus:</span
+                  >
+                  <label
+                    class="switch"
+                    style="
+                      position: relative;
+                      display: inline-block;
+                      width: 44px;
+                      height: 22px;
+                      margin: 0;
+                    "
+                  >
+                    <input
+                      type="checkbox"
+                      id="maint-expert-toggle"
+                      aria-label="Expertenmodus aktivieren"
+                      title="Expertenmodus"
+                      style="opacity: 0; width: 0; height: 0"
+                    />
+                    <span
+                      class="slider"
+                      style="
+                        position: absolute;
+                        cursor: pointer;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background-color: var(--border);
+                        transition: 0.3s;
+                        border-radius: 22px;
+                      "
+                    ></span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Main Catalog Content Grid -->
+              <div
+                class="card"
+                style="
+                  display: grid;
+                  grid-template-columns: 210px 1fr 340px;
+                  gap: 0;
+                  padding: 0;
+                  flex: 3 1 350px;
+                  min-height: 250px;
+                  overflow: hidden;
+                "
+              >
+                <!-- Column 1: Categories Sidebar -->
+                <div
+                  class="catalog-categories"
+                  id="maint-categories-list"
+                  style="
+                    border-right: 1px solid var(--border);
+                    padding: 10px 0;
+                    overflow-y: auto;
+                    background: rgba(0, 0, 0, 0.05);
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                  "
+                >
+                  <!-- Dynamic Categories will be injected here -->
+                </div>
+
+                <!-- Column 2: Commands List Table -->
+                <div
+                  class="catalog-table-wrap"
+                  style="display: flex; flex-direction: column; overflow-y: auto; height: 100%"
+                >
+                  <table
+                    style="
+                      width: 100%;
+                      border-collapse: collapse;
+                      text-align: left;
+                      font-size: 13px;
+                    "
+                  >
+                    <thead>
+                      <tr
+                        style="
+                          border-bottom: 1px solid var(--border);
+                          background: rgba(0, 0, 0, 0.1);
+                          position: sticky;
+                          top: 0;
+                          z-index: 5;
+                        "
+                      >
+                        <th
+                          style="
+                            padding: 10px 14px;
+                            color: var(--text-secondary);
+                            font-weight: 600;
+                            width: 50%;
+                          "
+                        >
+                          Befehl
+                        </th>
+                        <th
+                          style="
+                            padding: 10px 14px;
+                            color: var(--text-secondary);
+                            font-weight: 600;
+                            width: 25%;
+                          "
+                        >
+                          Risiko
+                        </th>
+                        <th
+                          style="
+                            padding: 10px 14px;
+                            color: var(--text-secondary);
+                            font-weight: 600;
+                            width: 25%;
+                          "
+                        >
+                          Dauer
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody id="maint-commands-tbody">
+                      <!-- Dynamic rows will be injected here -->
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Column 3: Command Detail Panel -->
+                <div
+                  class="catalog-detail"
+                  id="maint-detail-panel"
+                  style="
+                    border-left: 1px solid var(--border);
+                    padding: 20px;
+                    overflow-y: auto;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 15px;
+                    background: rgba(0, 0, 0, 0.02);
+                    height: 100%;
+                  "
+                >
+                  <div
+                    style="
+                      text-align: center;
+                      color: var(--text-muted);
+                      margin-top: 80px;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 10px;
+                    "
+                  >
+                    <i data-lucide="info" style="width: 48px; height: 48px; stroke-width: 1.5"></i>
+                    <p style="font-size: 13px; margin: 0">
+                      Wähle einen Befehl aus der Liste aus, um Details anzuzeigen.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Consolidated Output Log -->
+              <div
+                class="card"
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  padding: 20px;
+                  flex: 2 1 180px;
+                  min-height: 150px;
+                "
+              >
+                <h3
+                  style="
+                    margin: 0 0 10px 0;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: var(--text-secondary);
+                  "
+                >
+                  📝 Protokoll (Live-Ausgabe)
+                </h3>
+                <textarea
+                  id="maint-log-output"
+                  class="log-textarea"
+                  title="Wartungsprotokoll"
+                  style="
+                    flex-grow: 1;
+                    font-family: Consolas, monospace;
+                    background: var(--bg-dark);
+                    border: 1px solid var(--border);
+                    color: var(--text-primary);
+                    padding: 10px;
+                    border-radius: 6px;
+                    resize: none;
+                    font-size: 12px;
+                    height: 100%;
+                  "
+                  readonly
+                >
+Wähle einen Befehl aus und klicke auf 'Ausführen', um das Protokoll zu starten...</textarea
+                >
+                <div style="display: flex; gap: 10px; margin-top: 10px">
+                  <button
+                    id="maint-btn-copy-log"
+                    class="btn btn-secondary btn-small"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      padding: 6px 12px;
+                      font-size: 12px;
+                    "
+                  >
+                    <i data-lucide="copy" style="width: 14px; height: 14px"></i>
+                    <span>Kopieren</span>
+                  </button>
+                  <button
+                    id="maint-btn-save-log"
+                    class="btn btn-secondary btn-small"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      padding: 6px 12px;
+                      font-size: 12px;
+                    "
+                  >
+                    <i data-lucide="save" style="width: 14px; height: 14px"></i>
+                    <span>Speichern</span>
+                  </button>
+                  <button
+                    id="maint-btn-clear-log"
+                    class="btn btn-secondary btn-small"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      padding: 6px 12px;
+                      font-size: 12px;
+                    "
+                  >
+                    <i data-lucide="trash-2" style="width: 14px; height: 14px"></i>
+                    <span>Leeren</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          

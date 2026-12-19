@@ -1,0 +1,222 @@
+
+            <!-- Row 0: Top Controls -->
+            <div class="card scan-controls">
+              <div class="control-group">
+                <label for="drive-select">Laufwerk</label>
+                <div class="select-wrapper">
+                  <select id="drive-select"></select>
+                </div>
+              </div>
+              <div class="control-group" style="position: relative; z-index: 100">
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <label for="scan-method-select">Scan-Methode</label>
+                  <span
+                    id="scan-method-info-icon"
+                    style="
+                      cursor: pointer;
+                      color: var(--accent);
+                      display: inline-flex;
+                      align-items: center;
+                    "
+                    title="Info zu Scan-Methoden"
+                  >
+                    <i data-lucide="info" style="width: 14px; height: 14px"></i>
+                  </span>
+                </div>
+                <div class="select-wrapper">
+                  <select id="scan-method-select">
+                    <option value="auto">Automatisch (Empfohlen)</option>
+                    <option value="mft">MFT Scan</option>
+                    <option value="jwalk">Jwalk Scan</option>
+                    <option value="filesystem">Standard Scan</option>
+                  </select>
+                </div>
+                <!-- Info popover -->
+                <div
+                  id="scan-method-popover"
+                  class="card hidden"
+                  style="
+                    position: absolute;
+                    top: calc(100% + 5px);
+                    left: 0;
+                    width: 320px;
+                    z-index: 1000;
+                    padding: 15px;
+                    background: rgba(15, 23, 42, 0.98);
+                    border: 1px solid var(--accent);
+                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+                    backdrop-filter: blur(10px);
+                    border-radius: 6px;
+                  "
+                >
+                  <h4
+                    style="
+                      margin: 0 0 8px 0;
+                      color: var(--accent);
+                      font-size: 13px;
+                      font-weight: 700;
+                      border-bottom: 1px solid rgba(0, 184, 230, 0.2);
+                      padding-bottom: 4px;
+                    "
+                  >
+                    Info zu Scan-Methoden
+                  </h4>
+                  <ul
+                    style="
+                      margin: 0;
+                      padding: 0;
+                      list-style: none;
+                      font-size: 11px;
+                      line-height: 1.4;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 8px;
+                      color: var(--text-secondary);
+                    "
+                  >
+                    <li>
+                      <strong>Automatisch</strong>: Versucht zuerst den ultraschnellen MFT-Scan.
+                      Scheitert dieser (z.B. mangels Admin-Rechte), wird Jwalk genutzt. Bei weiteren
+                      Fehlern erfolgt der Standard-Scan.
+                    </li>
+                    <li>
+                      <strong>MFT Scan</strong>: Liest direkt die NTFS-Metadatentabelle ($MFT) von
+                      der Festplatte. Benötigt Administratorrechte und NTFS. Scanzeit: &lt; 5s.
+                    </li>
+                    <li>
+                      <strong>Jwalk Scan</strong>: Nutzt Windows-native Verzeichnisabfragen für
+                      optimierten Dateidurchlauf. Deutlich schneller als der Standard-Scan.
+                    </li>
+                    <li>
+                      <strong>Standard Scan</strong>: Klassischer Verzeichnis-Scan über
+                      Standard-Dateisystem-APIs. Langsam, aber universell kompatibel.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="button-group">
+                <button id="back-btn" class="btn btn-secondary" disabled>
+                  <i data-lucide="arrow-left"></i>
+                  <span>Zurück</span>
+                </button>
+                <button id="start-scan-btn" class="btn btn-accent">
+                  <i data-lucide="search"></i>
+                  <span>Scannen</span>
+                </button>
+                <button id="abort-scan-btn" class="btn btn-danger" disabled>
+                  <i data-lucide="ban"></i>
+                  <span>STOP</span>
+                </button>
+              </div>
+              <div class="control-group">
+                <label for="search-input">Suche</label>
+                <input type="text" id="search-input" placeholder="Datei suchen..." />
+              </div>
+              <div class="view-toggle">
+                <button id="view-list-btn" class="toggle-btn active">Details</button>
+                <button id="view-visual-btn" class="toggle-btn">Visual</button>
+              </div>
+            </div>
+
+            <!-- Row 1: Capacity Bar -->
+            <div id="capacity-card" class="card capacity-card">
+              <span id="capacity-text" class="capacity-text">Lade Laufwerks-Info...</span>
+              <div class="capacity-bar-bg">
+                <div id="capacity-bar-scanned" class="capacity-bar-fill scanned"></div>
+                <div id="capacity-bar-other" class="capacity-bar-fill other"></div>
+              </div>
+            </div>
+
+            <!-- Row 1.5: Current Path Bar -->
+            <div id="disk-path-card" class="card disk-path-card hidden">
+              <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0">
+                <span
+                  style="
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: var(--text-muted);
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    white-space: nowrap;
+                  "
+                  >Aktueller Pfad:</span
+                >
+                <div id="disk-breadcrumbs" class="breadcrumbs">
+                  <!-- Clickable segments -->
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; flex-shrink: 0">
+                <button
+                  id="btn-path-copy"
+                  class="btn btn-secondary btn-small"
+                  style="padding: 4px 8px; font-size: 11px"
+                  title="Pfad kopieren" aria-label="Pfad kopieren"
+                >
+                  <i data-lucide="copy" style="width: 12px; height: 12px"></i>
+                </button>
+                <button
+                  id="btn-path-explorer"
+                  class="btn btn-secondary btn-small"
+                  style="padding: 4px 8px; font-size: 11px"
+                  title="In Explorer anzeigen" aria-label="In Explorer anzeigen"
+                >
+                  <i data-lucide="external-link" style="width: 12px; height: 12px"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2: Progress -->
+            <div id="progress-card" class="card progress-card hidden">
+              <div class="progress-info">
+                <span id="progress-status">Bereite Scan vor...</span>
+                <span id="progress-stats"></span>
+              </div>
+              <div class="progress-bar-container">
+                <div id="scan-progress-bar" class="progress-bar-fill"></div>
+              </div>
+            </div>
+
+            <!-- Row 3: Main Content (Split: Tree + Top Files) -->
+            <div class="main-split">
+              <!-- Left: Tree Table -->
+              <div class="card table-card" id="tree-card">
+                <div class="table-scroll-container">
+                  <table class="tree-table" id="scan-table">
+                    <thead>
+                      <tr>
+                        <th class="sortable" data-sort="name">Name</th>
+                        <th class="sortable" data-sort="pct" style="width: 70px">%</th>
+                        <th class="sortable" data-sort="size" style="width: 100px">Größe</th>
+                        <th class="sortable" data-sort="files" style="width: 85px">Dateien</th>
+                        <th class="sortable" data-sort="folders" style="width: 85px">Ordner</th>
+                        <th class="sortable" data-sort="modified" style="width: 140px">Geändert</th>
+                      </tr>
+                    </thead>
+                    <tbody id="table-body">
+                      <tr>
+                        <td colspan="6" class="empty-state">
+                          <i data-lucide="hard-drive" size="48"></i>
+                          <p>Wähle ein Laufwerk und klicke auf "Scannen".</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Right: Biggest Files Panel -->
+              <div class="card top-files-card" id="top-files-card">
+                <h3 class="top-files-heading">Größte Dateien</h3>
+                <div id="top-files-list" class="top-files-list">
+                  <div class="empty-state-small">
+                    <p>Nach dem Scan werden hier die größten Dateien angezeigt.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual View (Drive Cards, hidden by default) -->
+            <div id="visual-view" class="visual-view hidden">
+              <div id="drives-grid" class="drives-grid"></div>
+            </div>
+          

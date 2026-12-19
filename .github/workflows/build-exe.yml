@@ -1,0 +1,68 @@
+name: Build EXE
+
+# Builds Adminium.exe and the web setup on Windows and keeps them as a
+# downloadable artifact. Pushing a tag vX.Y.Z also attaches them, together
+# with latest.json, to a draft GitHub release.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Rust tests
+        run: cd src-tauri && cargo test --lib
+
+      - name: Build
+        run: npm run tauri build
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item src-tauri/target/release/adminium.exe "out/Adminium_v$version.exe"
+          Copy-Item src-tauri/target/release/adminium.exe out/Adminium.exe
+          Copy-Item src-tauri/target/release/Adminium_WebSetup.exe out/Adminium_WebSetup.exe
+          $hash = (Get-FileHash "out/Adminium_v$version.exe" -Algorithm SHA256).Hash
+          $manifest = Get-Content releases/latest.json -Raw | ConvertFrom-Json
+          $manifest.version = $version
+          $manifest.filename = "Adminium_v$version.exe"
+          $manifest.sha256 = $hash
+          $manifest | ConvertTo-Json | Set-Content out/latest.json -Encoding utf8
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adminium
+          path: out/
+
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" out/* --draft --title "Adminium $GITHUB_REF_NAME" --notes "Siehe CHANGELOG.md"

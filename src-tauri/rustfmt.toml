@@ -1,0 +1,7 @@
+# Maximum line length — matches Python config
+max_width = 100
+# Use 4-space soft tabs (matches standard Rust/Tauri conventions)
+tab_spaces = 4
+reorder_imports = true
+# Edition 2021 syntax
+edition = "2021"

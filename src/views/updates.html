@@ -1,0 +1,237 @@
+
+            <div class="card scan-controls" style="padding: 15px 20px">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  width: 100%;
+                "
+              >
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <button id="updates-btn-scan" class="btn btn-primary">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>System Scannen</span>
+                  </button>
+                  <button id="updates-btn-report" class="btn btn-secondary" disabled>
+                    <i data-lucide="file-text"></i>
+                    <span>HTML Risikobericht</span>
+                  </button>
+                </div>
+                <div>
+                  <span
+                    id="updates-status-label"
+                    style="font-size: 13px; color: var(--text-secondary); font-weight: 500"
+                    >Bereit</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Summary Cards Row -->
+            <div
+              class="stats-row"
+              style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px"
+            >
+              <div
+                class="card"
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  padding: 20px;
+                  text-align: center;
+                "
+              >
+                <span
+                  style="
+                    font-size: 13px;
+                    color: var(--text-secondary);
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                  "
+                  >Kritisch Fehlend</span
+                >
+                <span
+                  id="updates-card-critical"
+                  style="font-size: 36px; font-weight: 800; color: var(--danger); margin: 10px 0"
+                  >-</span
+                >
+                <span style="font-size: 11px; color: var(--text-muted)">Ransomware-Vektoren</span>
+              </div>
+              <div
+                class="card"
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  padding: 20px;
+                  text-align: center;
+                "
+              >
+                <span
+                  style="
+                    font-size: 13px;
+                    color: var(--text-secondary);
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                  "
+                  >Gesamt Fehlend</span
+                >
+                <span
+                  id="updates-card-missing"
+                  style="font-size: 36px; font-weight: 800; color: var(--warning); margin: 10px 0"
+                  >-</span
+                >
+                <span style="font-size: 11px; color: var(--text-muted)">Ausstehende Patches</span>
+              </div>
+              <div
+                class="card"
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  padding: 20px;
+                  text-align: center;
+                  gap: 8px;
+                "
+              >
+                <span
+                  style="
+                    font-size: 13px;
+                    color: var(--text-secondary);
+                    font-weight: 600;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                  "
+                  >Engine Status</span
+                >
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    margin-top: 5px;
+                  "
+                >
+                  <div id="updates-spinner" class="updates-spinner" style="display: none"></div>
+                  <span
+                    id="updates-card-engine"
+                    style="font-size: 20px; font-weight: 700; color: var(--text-primary)"
+                    >Bereit</span
+                  >
+                </div>
+                <div
+                  class="updates-progress-bar"
+                  id="updates-progress-container"
+                  style="display: none"
+                >
+                  <div class="updates-progress-fill"></div>
+                </div>
+                <span style="font-size: 11px; color: var(--text-muted)">WUA COM Engine</span>
+              </div>
+            </div>
+
+            <!-- Lists Container -->
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+                flex-grow: 1;
+                min-height: 400px;
+              "
+            >
+              <!-- Left: Missing Updates -->
+              <div class="card" style="display: flex; flex-direction: column; padding: 20px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 15px;
+                    border-bottom: 1px solid var(--border);
+                    padding-bottom: 10px;
+                  "
+                >
+                  <h3
+                    style="
+                      font-size: 15px;
+                      font-weight: 700;
+                      text-transform: uppercase;
+                      letter-spacing: 0.5px;
+                      color: var(--text-primary);
+                    "
+                  >
+                    Fehlende Updates
+                  </h3>
+                  <span style="font-size: 11px; color: var(--text-secondary)"
+                    >Vom System angefordert</span
+                  >
+                </div>
+                <div
+                  id="updates-missing-list"
+                  style="
+                    flex-grow: 1;
+                    overflow-y: auto;
+                    font-family: monospace;
+                    font-size: 12px;
+                    line-height: 1.6;
+                    white-space: pre-wrap;
+                    color: var(--text-primary);
+                  "
+                >
+                  Klicken Sie auf 'System Scannen' um die Windows Update Schnittstelle abzufragen...
+                </div>
+              </div>
+
+              <!-- Right: History -->
+              <div class="card" style="display: flex; flex-direction: column; padding: 20px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 15px;
+                    border-bottom: 1px solid var(--border);
+                    padding-bottom: 10px;
+                  "
+                >
+                  <h3
+                    style="
+                      font-size: 15px;
+                      font-weight: 700;
+                      text-transform: uppercase;
+                      letter-spacing: 0.5px;
+                      color: var(--text-primary);
+                    "
+                  >
+                    Verlauf (letzte 90 Tage)
+                  </h3>
+                  <span style="font-size: 11px; color: var(--text-secondary)"
+                    >Zuletzt installierte KBs</span
+                  >
+                </div>
+                <div
+                  id="updates-history-list"
+                  style="
+                    flex-grow: 1;
+                    overflow-y: auto;
+                    font-family: monospace;
+                    font-size: 12px;
+                    line-height: 1.6;
+                    white-space: pre-wrap;
+                    color: var(--text-muted);
+                  "
+                >
+                  Die Installations-Historie wird hier nach dem Scan aufgelistet.
+                </div>
+              </div>
+            </div>
+          

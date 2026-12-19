@@ -1,0 +1,95 @@
+[package]
+name = "adminium"
+version = "1.0.0"
+
+
+description = "Adminium"
+license = "MIT"
+authors = ["SleeperXr"]
+edition = "2021"
+default-run = "adminium"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "adminium_lib"
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "adminium"
+path = "src/main.rs"
+
+[[bin]]
+name = "Adminium_WebSetup"
+path = "src/bin/web_setup/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+regex = "1"
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+dirs = "6"
+sha2 = "0.10"
+rayon = "1.10"
+csv = "1"
+tokio = { version = "1", features = ["process", "rt", "time", "net", "sync", "macros", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+chrono = { version = "0.4", features = ["serde"] }
+jwalk = "0.8"
+thiserror = "2"
+russh = { version = "0.65", default-features = false, features = ["ring", "rsa"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+# Kept on the same minor as tauri/wry/tao so only one `windows` crate is compiled.
+windows = { version = "0.61", features = [
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Security",
+    "System_UserProfile",
+    "Win32_System_Registry",
+    "Win32_System_Console",
+    "Win32_NetworkManagement_WNet",
+    "Win32_System_Diagnostics_ToolHelp",
+    # Vendor-neutral GPU telemetry (DXGI adapters, GPU performance counters, D3DKMT temperature)
+    "Win32_Graphics_Dxgi",
+    "Win32_System_Performance",
+    "Wdk_Graphics_Direct3D"
+] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Security",
+    "Win32_System_StationsAndDesktops"
+] }
+
+[dev-dependencies]
+rand = { version = "0.10", features = ["thread_rng"] }
+rcgen = { version = "0.13", default-features = false, features = ["ring", "pem", "crypto"] }
+# Generates the TypeScript bindings in src/bindings during `cargo test` (ADR 0016).
+# Test-only: release builds do not compile it.
+ts-rs = "12"
+
+[profile.release]
+# Kleinere, schnellere Release-EXE (das Konsolenfenster unterdrückt `windows_subsystem` in main.rs)
+lto = true
+codegen-units = 1
+strip = true

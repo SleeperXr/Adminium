@@ -1,0 +1,270 @@
+
+            <!-- Admin Guard -->
+            <div id="secureboot-guard" style="display: none" class="admin-lock-overlay">
+              <div class="admin-lock-box">
+                <i data-lucide="shield-alert" class="admin-lock-icon"></i>
+                <h2>Administrator-Rechte erforderlich</h2>
+                <p>
+                  Der UEFI-Zertifikats-Manager benötigt erweiterte Rechte um
+                  UEFI-Zertifikatsvariablen zu lesen und zu schreiben.
+                </p>
+                <button id="secureboot-btn-restart-admin" class="btn btn-primary">
+                  <i data-lucide="refresh-cw"></i>
+                  Als Administrator neu starten
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Content -->
+            <div id="secureboot-main" style="display: none">
+              <!-- BitLocker Safety Warning Banner -->
+              <div id="secureboot-bitlocker-warning" class="secureboot-bitlocker-banner hidden">
+                <div class="bitlocker-banner-icon">⚠️</div>
+                <div class="bitlocker-banner-text">
+                  <strong>Wichtig: BitLocker Recovery Key sichern!</strong>
+                  <p>
+                    Bevor Sie UEFI-Zertifikate ändern, sichern Sie unbedingt Ihren BitLocker
+                    Recovery Key. Im Fehlerfall kann sonst nicht mehr auf verschlüsselte Laufwerke
+                    zugegriffen werden.
+                  </p>
+                </div>
+                <div class="bitlocker-banner-actions">
+                  <button id="secureboot-btn-show-bitlocker-keys" class="btn btn-warning">
+                    <i data-lucide="key"></i>
+                    Recovery Keys anzeigen
+                  </button>
+                  <button id="secureboot-btn-confirm-bitlocker" class="btn btn-secondary">
+                    <i data-lucide="check"></i>
+                    Key gesichert – weiter
+                  </button>
+                </div>
+              </div>
+
+              <!-- BitLocker Keys Modal -->
+              <div id="secureboot-bitlocker-modal" class="modal-overlay hidden">
+                <div class="modal-box">
+                  <div class="modal-header">
+                    <h3>🔑 BitLocker Recovery Keys</h3>
+                    <button id="secureboot-bitlocker-modal-close" class="modal-close-btn">×</button>
+                  </div>
+                  <div id="secureboot-bitlocker-keys-list" class="bitlocker-keys-list">
+                    <!-- Dynamic content -->
+                  </div>
+                  <p class="bitlocker-hint">
+                    Fotografieren oder notieren Sie die Keys bevor Sie fortfahren. Bewahren Sie
+                    diese sicher auf.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Overall Status Banner -->
+              <div id="secureboot-status-banner" class="secureboot-status-banner">
+                <div class="sb-banner-left">
+                  <span id="secureboot-status-icon" class="sb-status-icon">⌛</span>
+                  <div>
+                    <div id="secureboot-status-title" class="sb-status-title">Wird geladen...</div>
+                    <div id="secureboot-status-desc" class="sb-status-desc">
+                      UEFI-Zertifikats-Status wird abgerufen
+                    </div>
+                  </div>
+                </div>
+                <div class="sb-banner-right">
+                  <div class="sb-meta-item">
+                    <span class="sb-meta-label">Secure Boot</span>
+                    <span id="secureboot-sb-badge" class="badge badge-neutral">--</span>
+                  </div>
+                  <div class="sb-meta-item">
+                    <span class="sb-meta-label">Updates verfügbar</span>
+                    <span id="secureboot-updates-badge" class="badge badge-neutral">--</span>
+                  </div>
+                  <button id="secureboot-btn-refresh" class="btn btn-secondary">
+                    <i data-lucide="refresh-cw"></i>
+                    Aktualisieren
+                  </button>
+                </div>
+              </div>
+
+              <!-- Certificate Cards Grid -->
+              <div class="secureboot-cert-grid">
+                <!-- KEK Card -->
+                <div class="card secureboot-cert-card" id="sb-card-kek">
+                  <div class="card-header">
+                    <i data-lucide="key"></i>
+                    <h2>KEK</h2>
+                    <span class="sb-card-subtitle">Key Exchange Keys</span>
+                  </div>
+                  <div class="card-body" id="sb-kek-body">
+                    <div class="sb-loading">Wird geladen...</div>
+                  </div>
+                </div>
+
+                <!-- DB Card -->
+                <div class="card secureboot-cert-card" id="sb-card-db">
+                  <div class="card-header">
+                    <i data-lucide="database"></i>
+                    <h2>DB</h2>
+                    <span class="sb-card-subtitle">Authorized Signatures</span>
+                  </div>
+                  <div class="card-body" id="sb-db-body">
+                    <div class="sb-loading">Wird geladen...</div>
+                  </div>
+                </div>
+
+                <!-- DBX Card -->
+                <div class="card secureboot-cert-card" id="sb-card-dbx">
+                  <div class="card-header">
+                    <i data-lucide="ban"></i>
+                    <h2>DBX</h2>
+                    <span class="sb-card-subtitle">Revocation List</span>
+                  </div>
+                  <div class="card-body" id="sb-dbx-body">
+                    <div class="sb-loading">Wird geladen...</div>
+                  </div>
+                </div>
+
+                <!-- Registry Bits Card -->
+                <div class="card secureboot-cert-card" id="sb-card-registry">
+                  <div class="card-header">
+                    <i data-lucide="settings-2"></i>
+                    <h2>Registry</h2>
+                    <span class="sb-card-subtitle">AvailableUpdates Bits</span>
+                  </div>
+                  <div class="card-body" id="sb-registry-body">
+                    <div class="sb-loading">Wird geladen...</div>
+                  </div>
+                </div>
+              </div>
+              <!-- end cert-grid -->
+
+              <!-- Actions Section -->
+              <div class="card secureboot-actions-card">
+                <div class="card-header">
+                  <i data-lucide="zap"></i>
+                  <h2>Aktionen</h2>
+                </div>
+                <div class="secureboot-actions">
+                  <div class="sb-action-row">
+                    <div class="sb-action-info">
+                      <strong>Windows Secure Boot Update auslösen</strong>
+                      <p>
+                        Startet den Windows Scheduled Task für automatische Secure Boot
+                        Aktualisierungen (empfohlen).
+                      </p>
+                    </div>
+                    <button id="secureboot-btn-trigger-update" class="btn btn-primary">
+                      <i data-lucide="refresh-cw"></i>
+                      Update auslösen
+                    </button>
+                  </div>
+
+                  <div class="sb-action-row">
+                    <div class="sb-action-info">
+                      <strong>2023 Zertifikate manuell anwenden</strong>
+                      <p>
+                        Setzt den Registry-Bit für Windows UEFI CA 2023 und startet den Update-Task.
+                        Neustart erforderlich.
+                      </p>
+                    </div>
+                    <button id="secureboot-btn-apply-2023" class="btn btn-accent">
+                      <i data-lucide="shield-check"></i>
+                      2023 Certs anwenden
+                    </button>
+                  </div>
+
+                  <div class="sb-action-row">
+                    <div class="sb-action-info">
+                      <strong>DBX-Updates erneut anwenden</strong>
+                      <p>
+                        Stellt sicher dass alle DBX-Sperrlisten aktuell sind. Nützlich wenn Secure
+                        Boot Variablen zurückgesetzt wurden.
+                      </p>
+                    </div>
+                    <button id="secureboot-btn-apply-dbx" class="btn btn-secondary">
+                      <i data-lucide="shield"></i>
+                      DBX neu anwenden
+                    </button>
+                  </div>
+
+                  <div class="sb-action-row">
+                    <div class="sb-action-info">
+                      <strong>ESP auf gesperrte EFI-Dateien scannen</strong>
+                      <p>
+                        Lädt aktuelle Microsoft DBX-Liste und scannt den EFI System Partition.
+                        Internetzugang erforderlich.
+                      </p>
+                    </div>
+                    <button id="secureboot-btn-esp-scan" class="btn btn-secondary">
+                      <i data-lucide="search"></i>
+                      ESP scannen
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <!-- end actions card -->
+
+              <!-- ESP Scan Results -->
+              <div id="secureboot-esp-result" class="card hidden">
+                <div class="card-header">
+                  <i data-lucide="file-search"></i>
+                  <h2>ESP Scan Ergebnis</h2>
+                </div>
+                <pre id="secureboot-esp-log" class="sb-log"></pre>
+              </div>
+
+              <!-- Action Result Log -->
+              <div id="secureboot-action-result" class="card hidden">
+                <div class="card-header">
+                  <i data-lucide="terminal"></i>
+                  <h2>Ergebnis</h2>
+                </div>
+                <pre id="secureboot-action-log" class="sb-log"></pre>
+              </div>
+
+              <!-- Expert Mode Section -->
+              <div class="card secureboot-expert-card">
+                <div class="card-header secureboot-expert-header" id="secureboot-expert-toggle">
+                  <i data-lucide="alert-triangle"></i>
+                  <h2>Experten-Modus</h2>
+                  <span class="sb-expert-badge">Gefährlich</span>
+                  <i
+                    data-lucide="chevron-down"
+                    id="secureboot-expert-chevron"
+                    class="sb-chevron"
+                  ></i>
+                </div>
+                <div id="secureboot-expert-body" class="secureboot-expert-body hidden">
+                  <div class="sb-expert-warning">
+                    <strong>⚠️ Was passiert bei DBX Revocations?</strong>
+                    <ul>
+                      <li>Windows Production PCA 2011 wird zur Sperrliste (DBX) hinzugefügt</li>
+                      <li>
+                        Alte Boot Manager / Boot Loader die mit diesem Zertifikat signiert sind,
+                        <strong>starten danach nicht mehr</strong>
+                      </li>
+                      <li>
+                        Dies gilt auch für ältere Windows Installations-USB-Sticks und
+                        Recovery-Medien
+                      </li>
+                      <li><strong>Diese Aktion ist nicht rückgängig zu machen!</strong></li>
+                      <li>
+                        Stellen Sie sicher dass Ihr System und alle Boot-Optionen mit
+                        2023-Zertifikaten signiert sind
+                      </li>
+                    </ul>
+                  </div>
+
+                  <label class="sb-expert-confirm-label">
+                    <input type="checkbox" id="secureboot-expert-confirm" />
+                    Ich habe die Warnung gelesen und verstehe die Konsequenzen
+                  </label>
+
+                  <button id="secureboot-btn-revocations" class="btn btn-danger" disabled>
+                    <i data-lucide="skull"></i>
+                    DBX Revocations anwenden
+                  </button>
+                </div>
+              </div>
+              <!-- end expert card -->
+            </div>
+            <!-- end secureboot-main -->
+          

@@ -1,0 +1,1542 @@
+
+            <!-- Sub tabs navigation -->
+            <div class="sub-tabs-bar">
+              <button class="sub-tab-btn active" data-subtab="scanner">
+                <i data-lucide="search"></i>
+                <span>Netzwerk-Scanner & IP Alias</span>
+              </button>
+              <button class="sub-tab-btn" data-subtab="diagnose">
+                <i data-lucide="activity"></i>
+                <span>Diagnose & Tools</span>
+              </button>
+              <button class="sub-tab-btn" data-subtab="smb">
+                <i data-lucide="folder-sync"></i>
+                <span>SMB & Drucker</span>
+              </button>
+              <button class="sub-tab-btn" data-subtab="dns">
+                <i data-lucide="shield-check"></i>
+                <span>DNS Security</span>
+              </button>
+              <button class="sub-tab-btn" data-subtab="adapters">
+                <i data-lucide="network"></i>
+                <span>Netzwerkadapter</span>
+              </button>
+            </div>
+
+            <!-- Scanner Pane -->
+            <div id="net-pane-scanner" class="sub-pane active">
+              <div class="card scan-controls">
+                <div class="control-row-net">
+                  <div class="control-group">
+                    <label for="net-target-subnet">Subnetz / IP</label>
+                    <input type="text" id="net-target-subnet" placeholder="z.B. 192.168.1.0/24" />
+                  </div>
+                  <div class="control-group">
+                    <label for="net-local-subnets">Lokale Netze</label>
+                    <div class="select-wrapper">
+                      <select id="net-local-subnets">
+                        <option value="">Lade lokale Netze...</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="control-group-checkbox">
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="net-portscan-toggle" />
+                      <span class="checkbox-label">Port Scan</span>
+                    </label>
+                  </div>
+                  <div class="control-group">
+                    <label for="net-ports-list">Ports</label>
+                    <input type="text" id="net-ports-list" value="21,22,80,443,3389" />
+                  </div>
+                </div>
+
+                <div class="button-group-net">
+                  <button id="net-scan-start-btn" class="btn btn-success">
+                    <i data-lucide="play"></i>
+                    <span>Scan starten</span>
+                  </button>
+                  <button id="net-scan-stop-btn" class="btn btn-danger" disabled>
+                    <i data-lucide="square"></i>
+                    <span>Stop</span>
+                  </button>
+                  <button id="net-btn-vendor-match" class="btn btn-secondary">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>Vendor-Check</span>
+                  </button>
+                  <button id="net-btn-clear-cache" class="btn btn-secondary">
+                    <i data-lucide="trash-2"></i>
+                    <span>Cache leeren</span>
+                  </button>
+                  <button id="net-btn-profiles" class="btn btn-accent">
+                    <i data-lucide="sliders"></i>
+                    <span>Profile Manager</span>
+                  </button>
+                </div>
+
+                <div class="progress-container-net">
+                  <div class="progress-bar-bg-net">
+                    <div
+                      id="net-progress-fill"
+                      class="progress-bar-fill-net"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                  <div class="progress-labels">
+                    <span id="net-scan-status">Bereit.</span>
+                  </div>
+                </div>
+
+                <p class="eset-warning-text">
+                  Erkennung per ICMP, ARP und TCP (128 parallel), Namen per NetBIOS, DNS und
+                  mDNS, Hersteller aus der IEEE-Liste. Portscans laufen gezielt langsamer.
+                </p>
+              </div>
+
+              <!-- Table Card -->
+              <div class="card table-card">
+                <div class="net-results-toolbar">
+                  <span id="net-host-count" class="net-host-count">0 Hosts</span>
+                  <input
+                    type="search"
+                    id="net-host-filter"
+                    class="net-host-filter"
+                    placeholder="Filtern: Name, IP, MAC, Hersteller…"
+                    aria-label="Scan-Ergebnisse filtern"
+                  />
+                </div>
+                <div class="table-scroll-container">
+                  <table class="tree-table" id="net-scan-table">
+                    <thead>
+                      <tr>
+                        <th class="sortable" data-sort="status" style="width: 90px">Status</th>
+                        <th class="sortable" data-sort="name">Name</th>
+                        <th class="sortable asc" data-sort="ip" style="width: 130px">IP</th>
+                        <th class="sortable" data-sort="vendor">Hersteller</th>
+                        <th class="sortable" data-sort="mac" style="width: 150px">MAC-Adresse</th>
+                        <th class="sortable" data-sort="rtt" style="width: 90px">Latenz</th>
+                        <th class="sortable" data-sort="ports">Ports &amp; Aktionen</th>
+                      </tr>
+                    </thead>
+                    <tbody id="net-table-body">
+                      <tr>
+                        <td colspan="7" class="empty-state">
+                          <i data-lucide="search" size="48"></i>
+                          <p>Wähle ein Subnetz und starte den Scan.</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Diagnostics Pane -->
+            <div id="net-pane-diagnose" class="sub-pane hidden">
+              <div class="diag-tabs-container">
+                <div class="diag-tabs-bar">
+                  <button class="diag-tab-btn active" data-diagtab="ping">Ping</button>
+                  <button class="diag-tab-btn" data-diagtab="traceroute">Traceroute</button>
+                  <button class="diag-tab-btn" data-diagtab="winmtr">WinMTR</button>
+                  <button class="diag-tab-btn" data-diagtab="dns">DNS Lookup</button>
+                </div>
+
+                <!-- Ping Sub-tab -->
+                <div id="diag-pane-ping" class="diag-pane active">
+                  <div class="card diag-settings-card">
+                    <div class="diag-settings-grid">
+                      <div class="form-group-net">
+                        <label for="ping-target">Ziel</label>
+                        <input type="text" id="ping-target" placeholder="google.com oder 8.8.8.8" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="ping-count">Anzahl</label>
+                        <input type="number" id="ping-count" value="4" min="1" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="ping-timeout">Timeout (ms)</label>
+                        <input type="number" id="ping-timeout" value="4000" min="100" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="ping-buffer">Puffer (Byte)</label>
+                        <input type="number" id="ping-buffer" value="32" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="ping-ttl">TTL</label>
+                        <input type="number" id="ping-ttl" value="128" min="1" max="255" />
+                      </div>
+                      <div class="form-group-net">
+                        <label>IP Version</label>
+                        <div class="radio-group-net">
+                          <label class="radio-label"
+                            ><input type="radio" name="ping-version" value="Auto" checked />
+                            Auto</label
+                          >
+                          <label class="radio-label"
+                            ><input type="radio" name="ping-version" value="IPv4" /> IPv4</label
+                          >
+                          <label class="radio-label"
+                            ><input type="radio" name="ping-version" value="IPv6" /> IPv6</label
+                          >
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="diag-checkboxes-row">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="ping-continuous" />
+                        <span class="checkbox-label">Dauer-Ping (-t)</span>
+                      </label>
+                      <label class="checkbox-container" style="margin-left: 20px">
+                        <input type="checkbox" id="ping-resolve" />
+                        <span class="checkbox-label">Hostname auflösen (-a)</span>
+                      </label>
+                    </div>
+
+                    <div class="button-group-net" style="margin-top: 15px">
+                      <button id="ping-start-btn" class="btn btn-accent">Ping starten</button>
+                      <button id="ping-stop-btn" class="btn btn-danger" disabled>Stop</button>
+                    </div>
+                  </div>
+
+                  <!-- Output & Graph Split -->
+                  <div class="ping-output-layout">
+                    <div class="card terminal-card">
+                      <div class="terminal-header">
+                        <span>Terminal Ausgabe</span>
+                        <button
+                          class="copy-btn"
+                          id="ping-copy-output"
+                          title="Terminal-Ausgabe kopieren" aria-label="Terminal-Ausgabe kopieren"
+                        >
+                          <i data-lucide="copy"></i>
+                        </button>
+                      </div>
+                      <div class="terminal-body" id="ping-output-text"></div>
+                    </div>
+                    <div class="card graph-card">
+                      <div
+                        class="graph-header"
+                        style="
+                          display: flex;
+                          align-items: center;
+                          justify-content: space-between;
+                          margin-bottom: 10px;
+                          flex-wrap: wrap;
+                          gap: 10px;
+                        "
+                      >
+                        <h3 style="margin: 0">Live Latency Graph (ms)</h3>
+                        <div
+                          class="graph-controls"
+                          style="display: flex; align-items: center; gap: 8px"
+                        >
+                          <!-- Panning Controls -->
+                          <button
+                            id="ping-graph-pan-left"
+                            class="btn btn-secondary btn-xs"
+                            title="Nach links scrollen" aria-label="Nach links scrollen"
+                            style="padding: 2px 6px; font-size: 10px; line-height: 1"
+                          >
+                            <i data-lucide="chevron-left" style="width: 12px; height: 12px"></i>
+                          </button>
+                          <button
+                            id="ping-graph-pan-right"
+                            class="btn btn-secondary btn-xs"
+                            title="Nach rechts scrollen" aria-label="Nach rechts scrollen"
+                            style="padding: 2px 6px; font-size: 10px; line-height: 1"
+                          >
+                            <i data-lucide="chevron-right" style="width: 12px; height: 12px"></i>
+                          </button>
+                          <button
+                            id="ping-graph-pan-reset"
+                            class="btn btn-secondary btn-xs"
+                            title="Zum aktuellsten Punkt springen" aria-label="Zum aktuellsten Punkt springen"
+                            style="padding: 2px 6px; font-size: 10px; line-height: 1"
+                          >
+                            <i data-lucide="chevrons-right" style="width: 12px; height: 12px"></i>
+                          </button>
+
+                          <div
+                            style="
+                              height: 14px;
+                              width: 1px;
+                              background: rgba(255, 255, 255, 0.15);
+                              margin: 0 4px;
+                            "
+                          ></div>
+
+                          <!-- Threshold Controls -->
+                          <label
+                            for="ping-threshold-input"
+                            style="
+                              font-size: 11px;
+                              color: var(--text-secondary);
+                              text-transform: uppercase;
+                              font-weight: 700;
+                            "
+                            >Grenzwert:</label
+                          >
+                          <input
+                            type="number"
+                            id="ping-threshold-input"
+                            placeholder="ms"
+                            min="1"
+                            style="
+                              width: 50px;
+                              padding: 2px 5px;
+                              font-size: 11px;
+                              background: rgba(0, 0, 0, 0.3);
+                              border: 1px solid rgba(0, 184, 230, 0.3);
+                              color: #fff;
+                              border-radius: 4px;
+                            "
+                          />
+                          <button
+                            id="ping-spike-prev"
+                            class="btn btn-secondary btn-xs"
+                            title="Vorheriger Spike" aria-label="Vorheriger Spike"
+                            style="padding: 2px 6px; font-size: 10px; line-height: 1"
+                            disabled
+                          >
+                            <i data-lucide="arrow-left" style="width: 12px; height: 12px"></i>
+                          </button>
+                          <button
+                            id="ping-spike-next"
+                            class="btn btn-secondary btn-xs"
+                            title="Nächster Spike" aria-label="Nächster Spike"
+                            style="padding: 2px 6px; font-size: 10px; line-height: 1"
+                            disabled
+                          >
+                            <i data-lucide="arrow-right" style="width: 12px; height: 12px"></i>
+                          </button>
+                          <span
+                            id="ping-spike-count"
+                            style="
+                              font-size: 10px;
+                              color: #ff4d4d;
+                              font-weight: 700;
+                              min-width: 50px;
+                              text-align: right;
+                            "
+                          ></span>
+                        </div>
+                      </div>
+                      <div class="ping-graph-wrapper">
+                        <canvas id="ping-latency-canvas"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Traceroute Sub-tab -->
+                <div id="diag-pane-traceroute" class="diag-pane hidden">
+                  <div class="card diag-settings-card">
+                    <div class="diag-settings-grid">
+                      <div class="form-group-net">
+                        <label for="trace-target">Ziel</label>
+                        <input
+                          type="text"
+                          id="trace-target"
+                          placeholder="google.com oder 8.8.8.8"
+                        />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="trace-hops">Max Hops</label>
+                        <input type="number" id="trace-hops" value="30" min="1" max="255" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="trace-timeout">Timeout (ms)</label>
+                        <input type="number" id="trace-timeout" value="200" min="50" />
+                      </div>
+                      <div class="form-group-net">
+                        <label>IP Version</label>
+                        <div class="radio-group-net">
+                          <label class="radio-label"
+                            ><input type="radio" name="trace-version" value="Auto" checked />
+                            Auto</label
+                          >
+                          <label class="radio-label"
+                            ><input type="radio" name="trace-version" value="IPv4" /> IPv4</label
+                          >
+                          <label class="radio-label"
+                            ><input type="radio" name="trace-version" value="IPv6" /> IPv6</label
+                          >
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="diag-checkboxes-row">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="trace-no-resolve" />
+                        <span class="checkbox-label">IPs nicht auflösen (-d)</span>
+                      </label>
+                    </div>
+
+                    <div class="button-group-net" style="margin-top: 15px">
+                      <button id="trace-start-btn" class="btn btn-accent">Trace starten</button>
+                      <button id="trace-stop-btn" class="btn btn-danger" disabled>Stop</button>
+                    </div>
+                  </div>
+
+                  <div class="card terminal-card" style="margin-top: 15px">
+                    <div class="terminal-header">
+                      <span>Terminal Ausgabe</span>
+                      <button
+                        class="copy-btn"
+                        id="trace-copy-output"
+                        title="Traceroute-Ausgabe kopieren" aria-label="Traceroute-Ausgabe kopieren"
+                      >
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                    <div class="terminal-body" id="trace-output-text"></div>
+                  </div>
+                </div>
+
+                <!-- WinMTR Sub-tab -->
+                <div id="diag-pane-winmtr" class="diag-pane hidden">
+                  <div class="card diag-settings-card" style="position: relative; z-index: 50">
+                    <div class="diag-settings-grid">
+                      <div class="form-group-net">
+                        <label for="winmtr-target">Ziel (Host / IP)</label>
+                        <input
+                          type="text"
+                          id="winmtr-target"
+                          placeholder="z.B. google.com oder 1.1.1.1"
+                          value="8.8.8.8"
+                        />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="winmtr-interval">Intervall (ms)</label>
+                        <input
+                          type="number"
+                          id="winmtr-interval"
+                          value="1000"
+                          min="200"
+                          step="100"
+                        />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="winmtr-max-hops">Max Hops</label>
+                        <input type="number" id="winmtr-max-hops" value="30" min="1" max="64" />
+                      </div>
+                    </div>
+
+                    <div class="diag-checkboxes-row">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="winmtr-resolve-dns" checked />
+                        <span class="checkbox-label">DNS-Rückwärtsauflösung aktivieren</span>
+                      </label>
+                    </div>
+
+                    <div
+                      class="button-group-net"
+                      style="
+                        margin-top: 15px;
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 8px;
+                        align-items: center;
+                      "
+                    >
+                      <button id="winmtr-start-btn" class="btn btn-accent">
+                        <i data-lucide="play"></i>
+                        <span>Start</span>
+                      </button>
+                      <button id="winmtr-stop-btn" class="btn btn-danger" disabled>
+                        <i data-lucide="square"></i>
+                        <span>Stop</span>
+                      </button>
+                      <button id="winmtr-reset-btn" class="btn btn-secondary">
+                        <i data-lucide="rotate-ccw"></i>
+                        <span>Reset</span>
+                      </button>
+                      <button id="winmtr-copy-btn" class="btn btn-secondary">
+                        <i data-lucide="copy"></i>
+                        <span>Kopieren (Text)</span>
+                      </button>
+                      <button id="winmtr-csv-btn" class="btn btn-secondary">
+                        <i data-lucide="download"></i>
+                        <span>Export CSV</span>
+                      </button>
+                      <span
+                        id="winmtr-status-text"
+                        style="font-size: 12px; color: var(--text-secondary); margin-left: 10px"
+                        >Bereit.</span
+                      >
+
+                      <!-- Info Popover Button -->
+                      <div
+                        class="winmtr-info-wrapper"
+                        style="position: relative; margin-left: auto; z-index: 100"
+                      >
+                        <button
+                          id="winmtr-info-btn"
+                          class="btn btn-secondary btn-small"
+                          style="display: flex; align-items: center; gap: 6px"
+                          title="WinMTR Anleitung & Messwert-Interpretation"
+                        >
+                          <i
+                            data-lucide="info"
+                            style="width: 14px; height: 14px; color: var(--accent)"
+                          ></i>
+                          <span>Messwerte verstehen</span>
+                        </button>
+                        <div
+                          id="winmtr-info-popover"
+                          class="card hidden"
+                          style="
+                            position: absolute;
+                            right: 0;
+                            top: calc(100% + 8px);
+                            width: 440px;
+                            z-index: 9999;
+                            padding: 16px;
+                            background: rgba(10, 25, 47, 0.98);
+                            border: 1px solid var(--accent);
+                            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+                            backdrop-filter: blur(12px);
+                            border-radius: 8px;
+                            font-size: 12px;
+                            line-height: 1.5;
+                            color: var(--text-secondary);
+                          "
+                        >
+                          <div
+                            style="
+                              display: flex;
+                              justify-content: space-between;
+                              align-items: center;
+                              margin-bottom: 10px;
+                              border-bottom: 1px solid rgba(0, 184, 230, 0.25);
+                              padding-bottom: 6px;
+                            "
+                          >
+                            <strong
+                              style="
+                                color: var(--accent);
+                                font-size: 13px;
+                                display: flex;
+                                align-items: center;
+                                gap: 6px;
+                              "
+                            >
+                              <i data-lucide="info" style="width: 16px; height: 16px"></i>
+                              WinMTR Messwerte & Interpretation
+                            </strong>
+                          </div>
+
+                          <p
+                            style="margin: 0 0 10px 0; color: var(--text-primary); font-size: 12px"
+                          >
+                            WinMTR kombiniert <strong>Traceroute</strong> und
+                            <strong>Dauer-Ping</strong>, um den Routing-Pfad und Latenzen zu jedem
+                            Zwischenhop kontinuierlich zu analysieren.
+                          </p>
+
+                          <div
+                            style="
+                              margin-bottom: 10px;
+                              padding: 8px 10px;
+                              background: rgba(192, 57, 43, 0.1);
+                              border-left: 3px solid var(--error);
+                              border-radius: 4px;
+                            "
+                          >
+                            <strong style="color: #f87171; display: block; margin-bottom: 3px"
+                              >⚠️ Wie echter Paketverlust (Loss %) aussieht:</strong
+                            >
+                            <span
+                              >Ein <strong>echtes Leitungsproblem</strong> liegt nur vor, wenn der
+                              Paketverlust an einem Hop beginnt
+                              <em>und sich bei allen nachfolgenden Hops bis zum Ziel fortsetzt</em
+                              >.</span
+                            >
+                          </div>
+
+                          <div
+                            style="
+                              margin-bottom: 10px;
+                              padding: 8px 10px;
+                              background: rgba(56, 189, 248, 0.1);
+                              border-left: 3px solid #38bdf8;
+                              border-radius: 4px;
+                            "
+                          >
+                            <strong style="color: #38bdf8; display: block; margin-bottom: 3px"
+                              >ℹ️ Isolierter Verlust auf Hop 1 (Router / Firewall):</strong
+                            >
+                            <span
+                              >Zeigt Hop 1 (z. B. 192.168.x.x) Paketverlust, während Hop 2..16
+                              <strong>0 % Loss</strong> haben? Das ist
+                              <strong>völlig normal</strong>! Firewalls drosseln ICMP-Antworten per
+                              <em>Rate Limiting (Control Plane Protection)</em> zum eigenen
+                              CPU-Schutz. Ihre Leitung ist stabil!</span
+                            >
+                          </div>
+
+                          <ul style="margin: 0; padding-left: 18px; line-height: 1.6">
+                            <li>
+                              <strong>Sent / Recv:</strong> Anzahl gesendeter & empfangener
+                              ICMP-Pakete. Für verlässliche Werte mindestens
+                              <strong>50–100 Pakete</strong> laufen lassen.
+                            </li>
+                            <li>
+                              <strong>Avrg (Durchschnitt):</strong> Wichtigster Latenzindikator. Ein
+                              sprunghafter Anstieg, der bis zum Ziel bleibt, markiert den
+                              Netzengpass.
+                            </li>
+                            <li>
+                              <strong>Worst vs. Best:</strong> Große Differenzen deuten auf
+                              Latenzspitzen (Jitter/Bufferbloat) hin.
+                            </li>
+                            <li>
+                              <strong>Letzter Hop (Ziel):</strong> Die dortigen Werte spiegeln die
+                              tatsächliche End-to-End-Qualität wider.
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- WinMTR Table Card -->
+                  <div class="card table-card" style="margin-top: 15px">
+                    <div class="table-scroll-container">
+                      <table
+                        class="tree-table"
+                        id="winmtr-table"
+                        style="table-layout: fixed; width: 100%; min-width: 810px"
+                      >
+                        <thead>
+                          <tr>
+                            <th style="width: 45px; text-align: center">Hop</th>
+                            <th style="width: 200px; text-align: left">Hostname</th>
+                            <th style="width: 125px; text-align: left">IP-Adresse</th>
+                            <th style="width: 70px; text-align: right">
+                              <span>Loss %</span>
+                              <span
+                                title="Achtung: Isolierter Paketverlust auf Hop 1 (Router) ist meist normales Firewall ICMP Rate-Limiting. Echter Leitungsverlust setzt sich bis zum Ziel fort!"
+                                style="
+                                  cursor: help;
+                                  color: var(--accent);
+                                  font-size: 11px;
+                                  margin-left: 2px;
+                                "
+                                >ⓘ</span
+                              >
+                            </th>
+                            <th style="width: 55px; text-align: right">Sent</th>
+                            <th style="width: 55px; text-align: right">Recv</th>
+                            <th style="width: 65px; text-align: right">Best</th>
+                            <th style="width: 65px; text-align: right">Avrg</th>
+                            <th style="width: 65px; text-align: right">Worst</th>
+                            <th style="width: 65px; text-align: right">Last</th>
+                          </tr>
+                        </thead>
+                        <tbody id="winmtr-table-body">
+                          <tr>
+                            <td colspan="10" class="empty-state">
+                              <i data-lucide="activity" size="48"></i>
+                              <p>Ziel eingeben und Start klicken, um WinMTR zu starten.</p>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- DNS Lookup Sub-tab -->
+                <div id="diag-pane-dns" class="diag-pane hidden">
+                  <div class="card diag-settings-card">
+                    <div class="diag-settings-grid-3">
+                      <div class="form-group-net">
+                        <label for="dns-target">Ziel (Host / IP)</label>
+                        <input type="text" id="dns-target" placeholder="z.B. google.com" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="dns-server">DNS-Server (optional)</label>
+                        <input type="text" id="dns-server" placeholder="Standard (leer)" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="dns-type">Typ</label>
+                        <div class="select-wrapper">
+                          <select id="dns-type">
+                            <option value="A">A</option>
+                            <option value="AAAA">AAAA</option>
+                            <option value="MX">MX</option>
+                            <option value="TXT">TXT</option>
+                            <option value="CNAME">CNAME</option>
+                            <option value="PTR">PTR</option>
+                            <option value="NS">NS</option>
+                            <option value="SOA">SOA</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="diag-checkboxes-row">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="dns-force-doh" />
+                        <span class="checkbox-label">Google / Cloudflare DoH erzwingen</span>
+                      </label>
+                    </div>
+
+                    <div class="button-group-net" style="margin-top: 15px">
+                      <button id="dns-start-btn" class="btn btn-accent">DNS Lookup starten</button>
+                    </div>
+                  </div>
+
+                  <div class="card terminal-card" style="margin-top: 15px">
+                    <div class="terminal-header">
+                      <span>nslookup Ausgabe</span>
+                      <button
+                        class="copy-btn"
+                        id="dns-copy-output"
+                        title="nslookup-Ausgabe kopieren" aria-label="nslookup-Ausgabe kopieren"
+                      >
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                    <div class="terminal-body" id="dns-output-text"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SMB-Test Pane -->
+            <div id="net-pane-smb" class="sub-pane hidden">
+              <!-- Top Banner -->
+              <div
+                class="card"
+                style="
+                  margin-bottom: 15px;
+                  padding: 14px 18px;
+                  border-left: 3px solid var(--accent);
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                "
+              >
+                <div>
+                  <h3
+                    style="
+                      margin: 0;
+                      font-size: 16px;
+                      color: var(--text-primary);
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                    "
+                  >
+                    <i
+                      data-lucide="folder-sync"
+                      style="width: 18px; height: 18px; color: var(--accent)"
+                    ></i>
+                    SMB Freigabe-Verbindungstest
+                  </h3>
+                  <p style="margin: 4px 0 0 0; font-size: 12px; color: var(--text-secondary)">
+                    Diagnose von Windows-Netzwerkfreigaben (Port 445/139 Erreichbarkeit,
+                    Authentifizierung, Lese- und Schreibberechtigungen)
+                  </p>
+                </div>
+                <button id="smb-btn-preset-example" class="btn btn-secondary btn-small">
+                  <i data-lucide="sparkles"></i>
+                  <span>Musterdaten laden</span>
+                </button>
+              </div>
+
+              <!-- Main SMB Test Card -->
+              <div class="card" style="max-width: 800px; display: flex; flex-direction: column">
+                <h4
+                  style="
+                    margin: 0 0 14px 0;
+                    font-size: 14px;
+                    color: var(--accent);
+                    border-bottom: 1px solid var(--divider);
+                    padding-bottom: 6px;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                  "
+                >
+                  <i data-lucide="network" style="width: 16px; height: 16px"></i>
+                  Freigabedaten & Anmeldeinformationen
+                </h4>
+
+                <div class="form-group-net" style="margin-bottom: 12px">
+                  <label for="smb-input-unc">SMB / UNC-Pfad *</label>
+                  <input
+                    type="text"
+                    id="smb-input-unc"
+                    placeholder="z.B. \\192.168.1.100\Scans oder \\SERVER\Freigabe"
+                    value="\\192.168.1.100\Scans"
+                  />
+                </div>
+
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                    gap: 12px;
+                    margin-bottom: 12px;
+                  "
+                >
+                  <div class="form-group-net">
+                    <label for="smb-input-user">Benutzername</label>
+                    <input
+                      type="text"
+                      id="smb-input-user"
+                      placeholder="z.B. scanuser"
+                      value="scanuser"
+                    />
+                  </div>
+                  <div class="form-group-net">
+                    <label for="smb-input-domain">Domäne / PC-Name (optional)</label>
+                    <input type="text" id="smb-input-domain" placeholder="z.B. FIRMA oder leer" />
+                  </div>
+                </div>
+
+                <div class="form-group-net" style="margin-bottom: 16px">
+                  <label for="smb-input-pass">Kennwort</label>
+                  <input type="password" id="smb-input-pass" placeholder="Kennwort des Benutzers" />
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center">
+                  <button
+                    id="smb-btn-test"
+                    class="btn btn-success"
+                    style="padding: 9px 24px; display: flex; align-items: center; gap: 6px"
+                  >
+                    <i data-lucide="play"></i>
+                    <span>Freigabe testen</span>
+                  </button>
+                  <button
+                    id="smb-btn-cancel"
+                    class="btn btn-danger hidden"
+                    style="padding: 9px 20px; display: flex; align-items: center; gap: 6px"
+                  >
+                    <i data-lucide="square"></i>
+                    <span>Abbrechen</span>
+                  </button>
+                </div>
+
+                <!-- Result Container -->
+                <div
+                  id="smb-result-container"
+                  class="hidden"
+                  style="
+                    background: rgba(0, 0, 0, 0.25);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                    padding: 14px;
+                    font-size: 13px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      margin-bottom: 10px;
+                    "
+                  >
+                    <strong style="font-size: 14px">Diagnose-Ergebnis</strong>
+                    <span id="smb-res-badge" class="status-badge info">Test läuft</span>
+                  </div>
+
+                  <p
+                    id="smb-res-message"
+                    style="margin: 0 0 12px 0; color: var(--text-primary); line-height: 1.4"
+                  ></p>
+
+                  <div
+                    style="
+                      display: grid;
+                      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                      gap: 10px;
+                      margin-bottom: 12px;
+                      background: rgba(255, 255, 255, 0.02);
+                      padding: 10px;
+                      border-radius: 4px;
+                    "
+                  >
+                    <div><strong>Port 445 (SMB):</strong> <span id="smb-res-port445">-</span></div>
+                    <div>
+                      <strong>Port 139 (NetBIOS):</strong> <span id="smb-res-port139">-</span>
+                    </div>
+                    <div><strong>Authentifizierung:</strong> <span id="smb-res-auth">-</span></div>
+                    <div><strong>Leserecht:</strong> <span id="smb-res-read">-</span></div>
+                    <div><strong>Schreibrecht:</strong> <span id="smb-res-write">-</span></div>
+                  </div>
+
+                  <div
+                    id="smb-res-trouble-card"
+                    class="hidden"
+                    style="
+                      margin-top: 10px;
+                      border-top: 1px solid rgba(255, 255, 255, 0.1);
+                      padding-top: 10px;
+                    "
+                  >
+                    <strong style="color: #fbbf24; display: flex; align-items: center; gap: 4px">
+                      <i data-lucide="alert-circle" style="width: 14px; height: 14px"></i>
+                      Lösungsvorschläge für Techniker:
+                    </strong>
+                    <ul
+                      id="smb-res-trouble-list"
+                      style="
+                        margin: 6px 0 0 18px;
+                        padding: 0;
+                        color: var(--text-secondary);
+                        line-height: 1.5;
+                      "
+                    ></ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Printer Scan-to-Folder Calculator Card -->
+              <div
+                class="card"
+                style="max-width: 800px; margin-top: 15px; display: flex; flex-direction: column"
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    border-bottom: 1px solid var(--divider);
+                    padding-bottom: 8px;
+                    margin-bottom: 14px;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                  "
+                >
+                  <h4
+                    style="
+                      margin: 0;
+                      font-size: 14px;
+                      color: var(--accent);
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                    "
+                  >
+                    <i data-lucide="printer" style="width: 16px; height: 16px"></i>
+                    Drucker Scan-to-Folder Konfigurations-Rechner
+                  </h4>
+                  <button
+                    id="smb-btn-sync-from-test"
+                    class="btn btn-secondary btn-small"
+                    title="Daten aus dem obigen SMB-Test übernehmen"
+                  >
+                    <i data-lucide="arrow-down-to-line"></i>
+                    <span>Aus SMB-Test oben übernehmen</span>
+                  </button>
+                </div>
+
+                <p style="margin: 0 0 14px 0; font-size: 12px; color: var(--text-secondary)">
+                  Ermittelt die herstellerspezifischen Eingabefelder für Drucker-Weboberflächen
+                  (Kyocera, Develop / Konica Minolta, Brother, OKI, Universell).
+                </p>
+
+                <div class="form-group-net" style="margin-bottom: 12px">
+                  <label for="smb-printer-calc-brand">Druckerhersteller / Modellreihe</label>
+                  <div class="select-wrapper">
+                    <select id="smb-printer-calc-brand">
+                      <option value="kyocera" selected>
+                        Kyocera (TASKalfa / ECOSYS / Command Center RX)
+                      </option>
+                      <option value="develop">
+                        Develop (ineo) / Konica Minolta (bizhub / PageScope)
+                      </option>
+                      <option value="brother">
+                        Brother (MFC / DCP Series / Web Based Management)
+                      </option>
+                      <option value="oki">OKI (MC / MB Serie / Admin Web Interface)</option>
+                      <option value="universal">Universell (Canon, HP, Ricoh, Lexmark)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                    gap: 12px;
+                    margin-bottom: 12px;
+                  "
+                >
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-server">Server / Host (IP oder Hostname) *</label>
+                    <input
+                      type="text"
+                      id="smb-printer-calc-server"
+                      placeholder="192.168.1.100"
+                      value="192.168.1.100"
+                    />
+                  </div>
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-share">Freigabename *</label>
+                    <input
+                      type="text"
+                      id="smb-printer-calc-share"
+                      placeholder="Scans"
+                      value="Scans"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                    gap: 12px;
+                    margin-bottom: 12px;
+                  "
+                >
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-subfolder">Unterordner (optional)</label>
+                    <input
+                      type="text"
+                      id="smb-printer-calc-subfolder"
+                      placeholder="z.B. Buchhaltung oder leer"
+                    />
+                  </div>
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-domain">Domäne / Arbeitsgruppe (optional)</label>
+                    <input
+                      type="text"
+                      id="smb-printer-calc-domain"
+                      placeholder="z.B. FIRMA oder leer"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                    gap: 12px;
+                    margin-bottom: 16px;
+                  "
+                >
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-user">Benutzername *</label>
+                    <input
+                      type="text"
+                      id="smb-printer-calc-user"
+                      placeholder="scanuser"
+                      value="scanuser"
+                    />
+                  </div>
+                  <div class="form-group-net">
+                    <label for="smb-printer-calc-pass">Kennwort (optional zur Vorschau)</label>
+                    <input type="password" id="smb-printer-calc-pass" placeholder="Kennwort" />
+                  </div>
+                </div>
+
+                <!-- Generated Fields Output Box -->
+                <div
+                  style="
+                    background: rgba(0, 0, 0, 0.3);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                    padding: 14px;
+                  "
+                >
+                  <div
+                    style="
+                      margin-bottom: 10px;
+                      font-size: 12px;
+                      color: var(--accent);
+                      font-weight: 600;
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                    "
+                  >
+                    <i data-lucide="layers" style="width: 14px; height: 14px"></i>
+                    <span>Einzutragen in:</span>
+                    <span
+                      id="smb-printer-out-web"
+                      style="color: var(--text-primary); font-weight: 700"
+                    ></span>
+                  </div>
+
+                  <table style="width: 100%; font-size: 13px; border-collapse: collapse">
+                    <tbody>
+                      <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05)">
+                        <td style="padding: 8px 4px; color: var(--text-secondary); width: 180px">
+                          1. Host- / Server-Adresse:
+                        </td>
+                        <td style="padding: 8px 4px">
+                          <strong
+                            class="font-mono"
+                            id="smb-printer-out-server"
+                            style="color: #60a5fa"
+                          ></strong>
+                        </td>
+                        <td style="padding: 8px 4px; text-align: right; width: 80px">
+                          <button
+                            id="smb-btn-copy-server"
+                            class="btn btn-secondary btn-xs"
+                            title="Serveradresse kopieren"
+                          >
+                            Kopieren
+                          </button>
+                        </td>
+                      </tr>
+                      <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05)">
+                        <td style="padding: 8px 4px; color: var(--text-secondary)">
+                          2. Port-Nummer:
+                        </td>
+                        <td style="padding: 8px 4px">
+                          <strong
+                            class="font-mono"
+                            id="smb-printer-out-port"
+                            style="color: #34d399"
+                          ></strong>
+                        </td>
+                        <td style="padding: 8px 4px; text-align: right">
+                          <button
+                            id="smb-btn-copy-port"
+                            class="btn btn-secondary btn-xs"
+                            title="Port kopieren"
+                          >
+                            Kopieren
+                          </button>
+                        </td>
+                      </tr>
+                      <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05)">
+                        <td style="padding: 8px 4px; color: var(--text-secondary)">
+                          3. Dateipfad / Pfad:
+                        </td>
+                        <td style="padding: 8px 4px">
+                          <strong
+                            class="font-mono"
+                            id="smb-printer-out-path"
+                            style="color: #fbbf24"
+                          ></strong>
+                        </td>
+                        <td style="padding: 8px 4px; text-align: right">
+                          <button
+                            id="smb-btn-copy-path"
+                            class="btn btn-secondary btn-xs"
+                            title="Pfad kopieren"
+                          >
+                            Kopieren
+                          </button>
+                        </td>
+                      </tr>
+                      <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05)">
+                        <td style="padding: 8px 4px; color: var(--text-secondary)">
+                          4. Anmeldename / Benutzer:
+                        </td>
+                        <td style="padding: 8px 4px">
+                          <strong
+                            class="font-mono"
+                            id="smb-printer-out-user"
+                            style="color: #a78bfa"
+                          ></strong>
+                        </td>
+                        <td style="padding: 8px 4px; text-align: right">
+                          <button
+                            id="smb-btn-copy-user"
+                            class="btn btn-secondary btn-xs"
+                            title="Benutzer kopieren"
+                          >
+                            Kopieren
+                          </button>
+                        </td>
+                      </tr>
+                      <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05)">
+                        <td style="padding: 8px 4px; color: var(--text-secondary)">5. Kennwort:</td>
+                        <td style="padding: 8px 4px">
+                          <span
+                            class="font-mono"
+                            id="smb-printer-out-pass"
+                            style="color: var(--text-secondary)"
+                          ></span>
+                        </td>
+                        <td style="padding: 8px 4px; text-align: right">
+                          <button
+                            id="smb-btn-copy-pass"
+                            class="btn btn-secondary btn-xs"
+                            title="Passwort kopieren"
+                          >
+                            Kopieren
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div
+                    style="
+                      margin-top: 10px;
+                      padding: 8px 12px;
+                      background: rgba(56, 189, 248, 0.08);
+                      border-left: 3px solid #38bdf8;
+                      border-radius: 4px;
+                      font-size: 12px;
+                      line-height: 1.4;
+                      color: var(--text-secondary);
+                    "
+                  >
+                    <i
+                      data-lucide="info"
+                      style="
+                        width: 14px;
+                        height: 14px;
+                        color: #38bdf8;
+                        display: inline-block;
+                        vertical-align: middle;
+                        margin-right: 4px;
+                      "
+                    ></i>
+                    <span id="smb-printer-out-hint"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DNS Security Pane -->
+            <div id="net-pane-dns" class="sub-pane hidden">
+              <div class="dns-sec-layout">
+                <!-- Left: Record Checker -->
+                <div class="dns-sec-checker-col">
+                  <div class="card scan-controls">
+                    <div class="diag-settings-grid-3">
+                      <div class="form-group-net">
+                        <label for="dns-sec-domain">Domain</label>
+                        <input type="text" id="dns-sec-domain" placeholder="example.com" />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="dns-sec-selector">DKIM Selektor</label>
+                        <input
+                          type="text"
+                          id="dns-sec-selector"
+                          value="s1"
+                          placeholder="z.B. s1, default"
+                        />
+                      </div>
+                      <div class="form-group-net">
+                        <label for="dns-sec-server">DNS-Server (optional)</label>
+                        <input type="text" id="dns-sec-server" placeholder="Standard (leer)" />
+                      </div>
+                    </div>
+                    <div class="diag-checkboxes-row">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="dns-sec-doh" />
+                        <span class="checkbox-label">DoH (Google/Cloudflare) erzwingen</span>
+                      </label>
+                    </div>
+                    <button
+                      id="dns-sec-check-btn"
+                      class="btn btn-accent"
+                      style="margin-top: 15px; width: 100%"
+                    >
+                      Sicherheitsüberprüfung starten
+                    </button>
+                  </div>
+
+                  <!-- Cards Results -->
+                  <div class="dns-sec-cards-grid">
+                    <!-- SPF Record Card -->
+                    <div class="card dns-sec-card" id="dns-card-spf">
+                      <div class="dns-card-header">
+                        <h3>SPF (Sender Policy Framework)</h3>
+                        <span class="status-badge info" id="dns-badge-spf">Kein Check</span>
+                      </div>
+                      <div class="dns-card-body">
+                        <p class="record-text" id="dns-record-spf">Noch kein Check durchgeführt.</p>
+                        <div class="dns-card-warnings" id="dns-warnings-spf"></div>
+                        <div class="dns-card-server" id="dns-server-spf"></div>
+                      </div>
+                    </div>
+
+                    <!-- DMARC Record Card -->
+                    <div class="card dns-sec-card" id="dns-card-dmarc">
+                      <div class="dns-card-header">
+                        <h3>DMARC Policy</h3>
+                        <span class="status-badge info" id="dns-badge-dmarc">Kein Check</span>
+                      </div>
+                      <div class="dns-card-body">
+                        <p class="record-text" id="dns-record-dmarc">
+                          Noch kein Check durchgeführt.
+                        </p>
+                        <div class="dns-card-warnings" id="dns-warnings-dmarc"></div>
+                        <div class="dns-card-server" id="dns-server-dmarc"></div>
+                      </div>
+                    </div>
+
+                    <!-- DKIM Record Card -->
+                    <div class="card dns-sec-card" id="dns-card-dkim">
+                      <div class="dns-card-header">
+                        <h3>DKIM (DomainKeys Identified Mail)</h3>
+                        <span class="status-badge info" id="dns-badge-dkim">Kein Check</span>
+                      </div>
+                      <div class="dns-card-body">
+                        <p class="record-text" id="dns-record-dkim">
+                          Noch kein Check durchgeführt.
+                        </p>
+                        <div class="dns-card-warnings" id="dns-warnings-dkim"></div>
+                        <div class="dns-card-server" id="dns-server-dkim"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Generator Tools -->
+                <div class="dns-sec-generator-col">
+                  <div class="card">
+                    <h2 class="card-title-net">
+                      <i data-lucide="sliders"></i> SPF & DMARC Generatoren
+                    </h2>
+
+                    <!-- Inner Subtabs -->
+                    <div class="gen-tabs-bar">
+                      <button class="gen-tab-btn active" data-gentab="spf">SPF Generator</button>
+                      <button class="gen-tab-btn" data-gentab="dmarc">DMARC Generator</button>
+                    </div>
+
+                    <!-- SPF Gen Pane -->
+                    <div id="gen-pane-spf" class="gen-pane active">
+                      <div class="gen-form-grid">
+                        <label class="checkbox-container">
+                          <input type="checkbox" id="gen-spf-a" checked />
+                          <span class="checkbox-label">A-Record erlauben (a)</span>
+                        </label>
+                        <label class="checkbox-container">
+                          <input type="checkbox" id="gen-spf-mx" checked />
+                          <span class="checkbox-label">MX-Record erlauben (mx)</span>
+                        </label>
+                        <label class="checkbox-container">
+                          <input type="checkbox" id="gen-spf-ptr" />
+                          <span class="checkbox-label">PTR-Record erlauben (ptr)</span>
+                        </label>
+                      </div>
+
+                      <div class="form-group-net" style="margin-top: 10px">
+                        <label for="gen-spf-ip4"
+                          >Erlaubte IPv4-Adressen / Ranges (durch Komma getrennt)</label
+                        >
+                        <input
+                          type="text"
+                          id="gen-spf-ip4"
+                          placeholder="z.B. 1.2.3.4, 5.6.7.8/24"
+                        />
+                      </div>
+                      <div class="form-group-net" style="margin-top: 10px">
+                        <label for="gen-spf-ip6"
+                          >Erlaubte IPv6-Adressen / Ranges (durch Komma getrennt)</label
+                        >
+                        <input type="text" id="gen-spf-ip6" placeholder="z.B. 2001:db8::/32" />
+                      </div>
+                      <div class="form-group-net" style="margin-top: 10px">
+                        <label for="gen-spf-include"
+                          >Erlaubte Drittanbieter Domains (Include, durch Komma getrennt)</label
+                        >
+                        <input
+                          type="text"
+                          id="gen-spf-include"
+                          placeholder="z.B. spf.protection.outlook.com"
+                        />
+                      </div>
+
+                      <div class="form-group-net" style="margin-top: 10px">
+                        <label for="gen-spf-policy">Sicherheitsrichtlinie (Policy)</label>
+                        <div class="select-wrapper">
+                          <select id="gen-spf-policy">
+                            <option value="~all">Softfail (~all) - Empfohlen</option>
+                            <option value="-all">Hardfail (-all) - Streng</option>
+                            <option value="?all">Neutral (?all)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="gen-result-box" style="margin-top: 15px">
+                        <label for="gen-spf-result">Generierter SPF Record:</label>
+                        <div class="gen-result-row">
+                          <input
+                            type="text"
+                            id="gen-spf-result"
+                            readonly
+                            value="v=spf1 a mx ~all"
+                          />
+                          <button
+                            class="btn btn-secondary"
+                            id="gen-spf-copy"
+                            title="SPF Record kopieren" aria-label="SPF Record kopieren"
+                          >
+                            <i data-lucide="copy"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- DMARC Gen Pane -->
+                  <div id="gen-pane-dmarc" class="gen-pane hidden">
+                    <div class="form-group-net">
+                      <label for="gen-dmarc-policy">Richtlinie (p)</label>
+                      <div class="select-wrapper">
+                        <select id="gen-dmarc-policy">
+                          <option value="none">None (p=none) - Nur Überwachung</option>
+                          <option value="quarantine">
+                            Quarantine (p=quarantine) - Spam-Ordner
+                          </option>
+                          <option value="reject">Reject (p=reject) - Blockieren</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="form-group-net" style="margin-top: 10px">
+                      <label for="gen-dmarc-pct">Prozentsatz der gefilterten Mails (pct)</label>
+                      <input type="number" id="gen-dmarc-pct" value="100" min="1" max="100" />
+                    </div>
+
+                    <div class="form-group-net" style="margin-top: 10px">
+                      <label for="gen-dmarc-rua">Reporting-Email (Aggregiert, rua)</label>
+                      <input type="text" id="gen-dmarc-rua" placeholder="dmarc-reports@domain.de" />
+                    </div>
+
+                    <div class="form-group-net" style="margin-top: 10px">
+                      <label for="gen-dmarc-ruf">Reporting-Email (Forensisch, ruf)</label>
+                      <input
+                        type="text"
+                        id="gen-dmarc-ruf"
+                        placeholder="dmarc-forensics@domain.de"
+                      />
+                    </div>
+
+                    <div class="form-group-net" style="margin-top: 10px">
+                      <label for="gen-dmarc-sp">Subdomain-Richtlinie (sp, optional)</label>
+                      <div class="select-wrapper">
+                        <select id="gen-dmarc-sp">
+                          <option value="">Gleich wie Hauptdomain (Standard)</option>
+                          <option value="none">None</option>
+                          <option value="quarantine">Quarantine</option>
+                          <option value="reject">Reject</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="gen-result-box" style="margin-top: 15px">
+                      <label for="gen-dmarc-result">Generierter DMARC Record:</label>
+                      <div class="gen-result-row">
+                        <input
+                          type="text"
+                          id="gen-dmarc-result"
+                          readonly
+                          value="v=DMARC1; p=none"
+                        />
+                        <button
+                          class="btn btn-secondary"
+                          id="gen-dmarc-copy"
+                          title="DMARC Record kopieren" aria-label="DMARC Record kopieren"
+                        >
+                          <i data-lucide="copy"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Adapter Management Pane -->
+            <div id="net-pane-adapters" class="sub-pane hidden">
+              <div style="display: flex; flex-direction: column; gap: 15px">
+                <!-- Toolbar -->
+                <div
+                  class="card"
+                  style="
+                    padding: 10px 15px;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                  "
+                >
+                  <button id="net-adapters-refresh" class="btn btn-secondary btn-small">
+                    🔄 Aktualisieren
+                  </button>
+                  <button id="net-adapters-enable" class="btn btn-success btn-small" disabled>
+                    ✅ Aktivieren
+                  </button>
+                  <button id="net-adapters-disable" class="btn btn-danger btn-small" disabled>
+                    ⛔ Deaktivieren
+                  </button>
+                  <button id="net-adapters-rename" class="btn btn-secondary btn-small" disabled>
+                    ✏️ Umbenennen
+                  </button>
+                  <button id="net-adapters-copymac" class="btn btn-secondary btn-small" disabled>
+                    📋 MAC kopieren
+                  </button>
+                  <span
+                    id="net-adapters-status-text"
+                    style="font-size: 12px; color: var(--text-secondary); margin-left: auto"
+                    >Lade...</span
+                  >
+                </div>
+
+                <!-- Power Management -->
+                <div
+                  class="card"
+                  style="padding: 12px 15px; display: flex; align-items: center; gap: 10px"
+                >
+                  <label
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-size: 13px;
+                      cursor: pointer;
+                    "
+                  >
+                    <input type="checkbox" id="net-adapters-power-check" disabled />
+                    <span
+                      >⚡ <strong>Energieverwaltung:</strong> Computer darf Gerät ausschalten um
+                      Energie zu sparen</span
+                    >
+                  </label>
+                </div>
+
+                <!-- Table Card -->
+                <div class="card" style="padding: 0; overflow-x: auto">
+                  <table
+                    class="scan-table"
+                    id="net-adapters-table"
+                    style="width: 100%; border-collapse: collapse"
+                  >
+                    <thead>
+                      <tr>
+                        <th style="text-align: left; padding: 10px 15px">Name</th>
+                        <th style="text-align: left; padding: 10px 15px">Beschreibung</th>
+                        <th style="text-align: left; padding: 10px 15px">MAC-Adresse</th>
+                        <th style="text-align: left; padding: 10px 15px">IP-Adresse</th>
+                        <th style="text-align: left; padding: 10px 15px">Status</th>
+                        <th style="text-align: left; padding: 10px 15px">Geschwindigkeit</th>
+                      </tr>
+                    </thead>
+                    <tbody id="net-adapters-tbody">
+                      <tr>
+                        <td
+                          colspan="6"
+                          style="text-align: center; padding: 20px; color: var(--text-muted)"
+                        >
+                          Adapter werden beim Öffnen geladen...
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>

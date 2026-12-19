@@ -1,0 +1,266 @@
+
+            <div
+              class="card"
+              style="
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+                flex-grow: 1;
+                overflow-y: auto;
+              "
+            >
+              <!-- Group: General -->
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 15px;
+                  border-bottom: 1px solid var(--divider);
+                  padding-bottom: 15px;
+                "
+              >
+                <h3 style="margin: 0; font-size: 16px; color: var(--accent)">Allgemein</h3>
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Mit Windows starten</strong>
+                    <span>Startet die Anwendung automatisch beim Anmelden (minimiert).</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        id="settings-autostart-check"
+                        title="Mit Windows starten"
+                      />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Scrollgeschwindigkeit</strong>
+                    <span>Multiplikator für Mausrad-Scrolling (1 = Standard, 10 = schnell).</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <input
+                      type="range"
+                      id="settings-scroll-speed"
+                      title="Scrollgeschwindigkeit"
+                      min="1"
+                      max="10"
+                      value="4"
+                      style="width: 150px; accent-color: var(--accent)"
+                    />
+                    <span
+                      id="settings-scroll-speed-val"
+                      style="
+                        font-family: monospace;
+                        font-size: 14px;
+                        width: 20px;
+                        text-align: right;
+                      "
+                      >4</span
+                    >
+                  </div>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Oberflächen-Skalierung (Zoom)</strong>
+                    <span>Größe der Benutzeroberfläche anpassen (80% - 200%).</span>
+                  </div>
+                  <div
+                    class="settings-control-group"
+                    style="flex-direction: column; align-items: flex-end; gap: 8px"
+                  >
+                    <div style="display: flex; align-items: center; gap: 10px">
+                      <input
+                        type="range"
+                        id="settings-ui-scale"
+                        title="Oberflächen-Skalierung (Zoom)"
+                        min="80"
+                        max="200"
+                        step="5"
+                        value="100"
+                        style="width: 150px; accent-color: var(--accent)"
+                      />
+                      <span
+                        id="settings-ui-scale-val"
+                        style="
+                          font-family: monospace;
+                          font-size: 14px;
+                          width: 45px;
+                          text-align: right;
+                        "
+                        >100%</span
+                      >
+                    </div>
+                    <div style="display: flex; gap: 6px">
+                      <button
+                        class="btn btn-secondary btn-small preset-zoom-btn"
+                        data-scale="80"
+                        style="padding: 2px 8px; font-size: 11px"
+                      >
+                        80%
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-small preset-zoom-btn"
+                        data-scale="100"
+                        style="padding: 2px 8px; font-size: 11px"
+                      >
+                        100%
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-small preset-zoom-btn"
+                        data-scale="125"
+                        style="padding: 2px 8px; font-size: 11px"
+                      >
+                        125%
+                      </button>
+                      <button
+                        class="btn btn-secondary btn-small preset-zoom-btn"
+                        data-scale="150"
+                        style="padding: 2px 8px; font-size: 11px"
+                      >
+                        150%
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Group: Performance -->
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 15px;
+                  border-bottom: 1px solid var(--divider);
+                  padding-bottom: 15px;
+                "
+              >
+                <h3 style="margin: 0; font-size: 16px; color: var(--accent)">
+                  Leistung & Aktualisierung
+                </h3>
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Live-Aktualisierung (ms)</strong>
+                    <span>Aktualisierungsintervall für Dashboard und vital Stats.</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <input
+                      type="range"
+                      id="settings-refresh-rate"
+                      title="Live-Aktualisierung (ms)"
+                      min="500"
+                      max="10000"
+                      step="500"
+                      value="3000"
+                      style="width: 150px; accent-color: var(--accent)"
+                    />
+                    <span
+                      id="settings-refresh-rate-val"
+                      style="
+                        font-family: monospace;
+                        font-size: 14px;
+                        width: 45px;
+                        text-align: right;
+                      "
+                      >3000</span
+                    >
+                  </div>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Netzwerk-Diagnose Intervall (s)</strong>
+                    <span>Intervall für Gateway/DNS Abfragen.</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <input
+                      type="range"
+                      id="settings-heavy-refresh"
+                      title="Netzwerk-Diagnose Intervall (s)"
+                      min="10"
+                      max="300"
+                      step="5"
+                      value="60"
+                      style="width: 150px; accent-color: var(--accent)"
+                    />
+                    <span
+                      id="settings-heavy-refresh-val"
+                      style="
+                        font-family: monospace;
+                        font-size: 14px;
+                        width: 45px;
+                        text-align: right;
+                      "
+                      >60</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- Group: Widget Hub -->
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 15px;
+                  border-bottom: 1px solid var(--divider);
+                  padding-bottom: 15px;
+                "
+              >
+                <h3 style="margin: 0; font-size: 16px; color: var(--accent)">
+                  Widget Hub (Seitenmenü)
+                </h3>
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Widget Hub aktivieren</strong>
+                    <span>Schnellzugriff am rechten Bildschirmrand einblenden.</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        id="settings-hub-toggle"
+                        checked
+                        title="Widget Hub aktivieren"
+                      />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>Shortcuts konfigurieren</strong>
+                    <span>Tools für Schnellzugriff im Widget Hub konfigurieren.</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <button id="settings-btn-shortcuts" class="btn btn-secondary btn-small">
+                      Anpassen
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Group: Info -->
+              <div style="display: flex; flex-direction: column; gap: 15px; padding-bottom: 30px">
+                <h3 style="margin: 0; font-size: 16px; color: var(--accent)">Informationen</h3>
+                <div class="settings-row">
+                  <div class="settings-label-group">
+                    <strong>App Changelog</strong>
+                    <span>Changelog und Versionen einsehen.</span>
+                  </div>
+                  <div class="settings-control-group">
+                    <button id="settings-btn-changelog" class="btn btn-secondary btn-small">
+                      Ansehen
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          

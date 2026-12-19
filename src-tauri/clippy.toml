@@ -1,0 +1,9 @@
+# Schwellen für Komplexität
+cognitive-complexity-threshold = 25
+too-many-arguments-threshold = 8
+type-complexity-threshold = 250
+# In Tests darf mehr erlaubt sein
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+# Standard-Pedantic-Modus aktivieren
+msrv = "1.75"

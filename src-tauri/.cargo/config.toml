@@ -1,0 +1,9 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# ts-rs writes the generated TypeScript bindings here during `cargo test` (ADR 0016).
+[env]
+TS_RS_EXPORT_DIR = { value = "../src/bindings", relative = true }

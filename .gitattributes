@@ -1,0 +1,5 @@
+# Check text files out with LF on every platform. CI runs on windows-latest,
+# where Git's default core.autocrlf=true would otherwise check out CRLF:
+# Prettier (endOfLine "lf") then flags every file, and the ts-rs bindings
+# (ADR 0016), which cargo test regenerates with LF, look stale.
+* text=auto eol=lf

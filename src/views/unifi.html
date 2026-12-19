@@ -1,0 +1,125 @@
+<div class="card unifi-controls">
+  <div class="unifi-form-grid">
+    <div class="form-group-net">
+      <label for="unifi-ssh-user">SSH-Benutzer</label>
+      <input type="text" id="unifi-ssh-user" value="ubnt" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="form-group-net">
+      <label for="unifi-ssh-pass">SSH-Passwort</label>
+      <input
+        type="password"
+        id="unifi-ssh-pass"
+        autocomplete="off"
+        placeholder="Im Werkszustand: ubnt"
+      />
+    </div>
+    <div class="form-group-net">
+      <label for="unifi-controller">Controller für Set-Inform</label>
+      <input
+        type="text"
+        id="unifi-controller"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="z. B. 192.168.1.5 oder unifi.firma.local"
+      />
+    </div>
+    <div class="form-group-net">
+      <label for="unifi-target">Nur diese Adressen durchsuchen (optional)</label>
+      <input
+        type="text"
+        id="unifi-target"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="leer = alle lokalen Netze, sonst z. B. 192.168.20.0/24"
+      />
+    </div>
+  </div>
+
+  <div class="unifi-actions-row">
+    <button id="unifi-search-btn" class="btn btn-accent">
+      <i data-lucide="radar"></i>
+      <span>Geräte suchen</span>
+    </button>
+    <p id="unifi-status" class="unifi-status" role="status" aria-live="polite">Bereit.</p>
+  </div>
+
+  <p class="unifi-hint">
+    Die Suche fragt UDP-Port 10001 ab und nimmt aus der ARP-Tabelle alle Geräte mit Ubiquiti-MAC
+    dazu, weil adoptierte Geräte oft nicht antworten. Das Passwort bleibt nur in diesem Feld und
+    wird nicht gespeichert. Der SSH-Schlüssel eines Geräts wird nicht geprüft, sein Fingerabdruck
+    steht in der Konsole.
+  </p>
+</div>
+
+<div class="card table-card unifi-table-card">
+  <div class="net-results-toolbar">
+    <span id="unifi-device-count" class="net-host-count">0 Geräte</span>
+    <input
+      type="search"
+      id="unifi-filter"
+      class="net-host-filter"
+      placeholder="Filtern: Name, Modell, IP, MAC, Firmware…"
+      aria-label="Gefundene Geräte filtern"
+    />
+  </div>
+  <div class="table-scroll-container">
+    <table class="tree-table unifi-table" id="unifi-table">
+      <thead>
+        <tr>
+          <th class="unifi-col-state">Zustand</th>
+          <th>Name</th>
+          <th class="unifi-col-model">Modell</th>
+          <th class="unifi-col-ip">IP</th>
+          <th class="unifi-col-mac">MAC-Adresse</th>
+          <th class="unifi-col-firmware">Firmware</th>
+          <th class="unifi-col-uptime">Laufzeit</th>
+          <th class="unifi-col-actions">Aktionen</th>
+        </tr>
+      </thead>
+      <tbody id="unifi-table-body">
+        <tr>
+          <td colspan="8" class="empty-state">
+            <i data-lucide="radar" size="48"></i>
+            <p>Noch nicht gesucht. „Geräte suchen“ fragt alle lokalen Netze ab.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card terminal-card unifi-console">
+  <div class="terminal-header">
+    <span id="unifi-console-title">SSH-Konsole – kein Gerät gewählt</span>
+    <button
+      class="copy-btn"
+      id="unifi-console-clear"
+      title="Konsole leeren"
+      aria-label="Konsole leeren"
+    >
+      <i data-lucide="eraser"></i>
+    </button>
+  </div>
+  <div class="unifi-command-row">
+    <label for="unifi-command" class="unifi-prompt">$</label>
+    <input
+      type="text"
+      id="unifi-command"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Befehl für das gewählte Gerät, z. B. info"
+      aria-label="Befehl für das gewählte Gerät"
+    />
+    <button id="unifi-run-btn" class="btn btn-accent" disabled>
+      <i data-lucide="corner-down-left"></i>
+      <span>Ausführen</span>
+    </button>
+  </div>
+  <div
+    class="terminal-body"
+    id="unifi-console-output"
+    role="log"
+    aria-label="Ausgabe der SSH-Konsole"
+    tabindex="0"
+  ></div>
+</div>

@@ -1,0 +1,178 @@
+
+            <div
+              class="card"
+              style="padding: 20px; display: flex; flex-direction: column; gap: 15px; flex-grow: 1"
+            >
+              <h3 style="margin: 0 0 5px 0; font-size: 18px; color: var(--accent)">
+                🛠️ Windows Verwaltung
+              </h3>
+              <span
+                style="
+                  font-size: 12px;
+                  color: var(--text-muted);
+                  font-style: italic;
+                  margin-top: -10px;
+                  margin-bottom: 10px;
+                "
+                >Empfohlen: App mit Admin-Rechten starten</span
+              >
+              <div
+                style="display: flex; flex-direction: column; gap: 8px"
+                id="tools-list-container"
+              >
+                <!-- Admin tool rows -->
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Task Manager</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Prozesse und Leistung verwalten</span
+                    >
+                  </div>
+                  <button id="tools-btn-taskmgr" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Dienste</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Hintergrunddienste steuern (services.msc)</span
+                    >
+                  </div>
+                  <button id="tools-btn-services" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Computerverwaltung</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Lokale Benutzer, Gruppen und Speicher (compmgmt.msc)</span
+                    >
+                  </div>
+                  <button id="tools-btn-compmgmt" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Ereignisanzeige</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Systemereignisse und Fehlerlogs prüfen (eventvwr)</span
+                    >
+                  </div>
+                  <button id="tools-btn-eventvwr" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Geräte & Drucker</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Klassische Ansicht der angeschlossenen Hardware</span
+                    >
+                  </div>
+                  <button id="tools-btn-devices" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Netzwerkadapter</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Klassische Netzwerkverbindungen verwalten (ncpa.cpl)</span
+                    >
+                  </div>
+                  <button id="tools-btn-ncpa" class="btn btn-secondary btn-small">Starten</button>
+                </div>
+                <div
+                  class="card-row"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 12px 15px;
+                    background: rgba(255, 255, 255, 0.02);
+                    border: 1px solid var(--border);
+                    border-radius: 6px;
+                  "
+                >
+                  <div style="display: flex; flex-direction: column">
+                    <strong style="font-size: 13px">Datenträgerbereinigung</strong
+                    ><span style="font-size: 11px; color: var(--text-secondary)"
+                      >Datenträgerbereinigung über Windows Bordmittel starten (cleanmgr)</span
+                    >
+                  </div>
+                  <button id="tools-btn-cleanmgr" class="btn btn-secondary btn-small">
+                    Starten
+                  </button>
+                </div>
+              </div>
+            </div>
+          

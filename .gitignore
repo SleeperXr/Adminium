@@ -1,0 +1,61 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/target
+src-tauri/target_temp/
+src-tauri/target_temp
+
+# Python backup
+.AdminTools Python/
+
+# IDE / Continue
+.continue/
+.gemini/
+.claude/
+
+# Secrets
+src-tauri/secrets.json
+# Former output of build.rs; it is generated into OUT_DIR now, ignored for old checkouts.
+src-tauri/src/secrets.rs
+
+# repowise (local) / repomix exports
+.repowise/
+repo_context.txt
+*backend.txt
+repomix-output.txt
+
+# Release-Binaries: Verteilung laeuft ueber GitHub Releases, nicht ueber Git.
+# releases/latest.json (Update-Manifest) bleibt bewusst versioniert.
+releases/*.exe
+releases/cache/
+# Written by the portable EXE when started from releases/ (IP favourites and history
+# with customer addresses).
+releases/config/
+
+# USMT Binaries (bundled x64.zip and x86.zip)
+# Extracted temporary files
+src-tauri/resources/usmt/_temp*/

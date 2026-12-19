@@ -1,0 +1,419 @@
+
+            <!-- Sub tabs navigation -->
+            <div class="sub-tabs-bar">
+              <button class="sub-tab-btn active" data-subtab="speed-internet">
+                <i data-lucide="globe"></i>
+                <span>Internet & Qualität</span>
+              </button>
+              <button class="sub-tab-btn" data-subtab="speed-iperf">
+                <i data-lucide="activity"></i>
+                <span>iPerf3 (LAN)</span>
+              </button>
+            </div>
+
+            <!-- Internet Speedtest Pane -->
+            <div id="speed-pane-speed-internet" class="sub-pane active">
+              <div class="card scan-controls">
+                <div class="control-row-net">
+                  <div class="control-group">
+                    <label for="speed-select-server">Server</label>
+                    <div class="select-wrapper">
+                      <select id="speed-select-server">
+                        <option value="BelWü (DE)">BelWü (DE)</option>
+                        <option value="Tele2 (NL)">Tele2 (NL)</option>
+                        <option value="Ookla Speedtest">Ookla Speedtest</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="control-group" id="speed-size-group">
+                    <label for="speed-select-size">Test-Größe</label>
+                    <div class="select-wrapper">
+                      <select id="speed-select-size">
+                        <option value="10 MB">10 MB</option>
+                        <option value="100 MB" selected>100 MB</option>
+                        <option value="500 MB">500 MB</option>
+                        <option value="1 GB">1 GB</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="control-group" style="min-width: 180px">
+                    <label>Server-Status</label>
+                    <div id="speed-server-status" class="speed-server-status-box">
+                      <span class="status-indicator-dot offline"></span> Lade Status...
+                    </div>
+                  </div>
+
+                  <div class="control-group">
+                    <label>Öffentliche IP</label>
+                    <div class="ip-display-row">
+                      <span id="speed-public-ip" class="speed-ip-text">Public IP: Lade...</span>
+                      <button
+                        id="speed-btn-copy-ip"
+                        class="btn btn-secondary btn-small"
+                        title="IP Kopieren" aria-label="IP Kopieren"
+                        style="padding: 4px 8px; min-height: auto; height: 28px"
+                      >
+                        <i data-lucide="copy" style="width: 14px; height: 14px"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="button-group-net">
+                  <button id="speed-btn-start" class="btn btn-success">
+                    <i data-lucide="play"></i>
+                    <span>Start Test</span>
+                  </button>
+                  <button id="speed-btn-stop" class="btn btn-danger" disabled>
+                    <i data-lucide="square"></i>
+                    <span>Abbrechen</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Main Speed Gauge Card -->
+              <div class="card speed-gauge-card">
+                <div class="speed-gauge-content">
+                  <span id="speed-gauge-status" class="speed-gauge-status">Bereit</span>
+                  <div class="speed-gauge-main-val">
+                    <span id="speed-gauge-val">0.0</span>
+                    <span class="speed-gauge-unit-small">Mbit/s</span>
+                  </div>
+                  <span id="speed-gauge-unit" class="speed-gauge-unit">Download</span>
+                </div>
+
+                <div
+                  class="progress-container-net"
+                  style="margin-top: 20px; width: 100%; max-width: 500px"
+                >
+                  <div class="progress-bar-bg-net">
+                    <div
+                      id="speed-progress-fill"
+                      class="progress-bar-fill-net"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stats Cards Grid -->
+              <div class="speed-stats-grid">
+                <div class="card speed-stat-card">
+                  <span class="stat-card-title">Idle Ping</span>
+                  <span id="speed-stat-ping" class="stat-card-val">-</span>
+                  <span class="stat-card-unit">ms</span>
+                </div>
+                <div class="card speed-stat-card">
+                  <span class="stat-card-title">Loaded Ping</span>
+                  <span id="speed-stat-loaded-ping" class="stat-card-val">-</span>
+                  <span class="stat-card-unit">ms</span>
+                </div>
+                <div class="card speed-stat-card">
+                  <span class="stat-card-title">Jitter</span>
+                  <span id="speed-stat-jitter" class="stat-card-val">-</span>
+                  <span class="stat-card-unit">ms</span>
+                </div>
+                <div class="card speed-stat-card">
+                  <span class="stat-card-title">Paketverlust</span>
+                  <span id="speed-stat-loss" class="stat-card-val">-</span>
+                  <span class="stat-card-unit">%</span>
+                </div>
+                <div class="card speed-stat-card">
+                  <span class="stat-card-title">Upload</span>
+                  <span id="speed-stat-upload" class="stat-card-val">-</span>
+                  <span class="stat-card-unit">Mbit/s</span>
+                </div>
+              </div>
+
+              <!-- Log Output Card -->
+              <div class="card terminal-card" style="margin-top: 15px">
+                <div class="terminal-header">
+                  <span>Speedtest Protokoll</span>
+                  <button class="copy-btn" id="speed-btn-copy-log" title="Protokoll kopieren" aria-label="Protokoll kopieren">
+                    <i data-lucide="copy"></i>
+                  </button>
+                </div>
+                <div class="terminal-body" id="speed-log-output">Bereit für Speedtest...<br /></div>
+              </div>
+            </div>
+
+            <!-- iPerf LAN Pane -->
+            <div id="speed-pane-speed-iperf" class="sub-pane hidden">
+              <!-- Warning banner for missing iPerf -->
+              <div
+                id="iperf-missing-banner"
+                class="card warning-banner hidden"
+                style="margin-bottom: 10px; border-left: 4px solid var(--warning)"
+              >
+                <div
+                  class="admin-warning-header"
+                  style="display: flex; align-items: center; gap: 8px"
+                >
+                  <i
+                    data-lucide="alert-triangle"
+                    style="color: var(--warning); width: 20px; height: 20px"
+                  ></i>
+                  <span style="color: var(--warning); font-weight: bold; font-size: 16px"
+                    >iPerf nicht gefunden</span
+                  >
+                </div>
+                <p
+                  id="iperf-missing-text"
+                  style="margin-top: 5px; font-size: 13px; color: var(--text-secondary)"
+                >
+                  Bitte laden Sie iPerf3 herunter und legen Sie es in den tools/ Ordner.
+                </p>
+                <a
+                  id="iperf-missing-link"
+                  href="https://iperf.fr/iperf-download.php"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-accent btn-small"
+                  style="
+                    display: inline-block;
+                    margin-top: 10px;
+                    text-decoration: none;
+                    text-align: center;
+                    width: auto;
+                    font-size: 12px;
+                    padding: 6px 12px;
+                  "
+                  >iPerf3 herunterladen</a
+                >
+              </div>
+
+              <div class="card scan-controls">
+                <div class="control-row-net" style="flex-wrap: wrap">
+                  <div class="control-group">
+                    <label>Modus</label>
+                    <div
+                      class="radio-group-net"
+                      style="height: 38px; align-items: center; display: flex; gap: 15px"
+                    >
+                      <label
+                        class="radio-label"
+                        style="display: flex; align-items: center; gap: 6px; cursor: pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="iperf-mode"
+                          value="client"
+                          checked
+                          style="cursor: pointer"
+                        />
+                        Client
+                      </label>
+                      <label
+                        class="radio-label"
+                        style="display: flex; align-items: center; gap: 6px; cursor: pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="iperf-mode"
+                          value="server"
+                          style="cursor: pointer"
+                        />
+                        Server
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="control-group" id="iperf-host-group">
+                    <label for="iperf-host">Ziel-IP</label>
+                    <input
+                      type="text"
+                      id="iperf-host"
+                      placeholder="192.168.1.50"
+                      style="width: 140px"
+                    />
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-version">Version</label>
+                    <div class="select-wrapper">
+                      <select id="iperf-version" style="width: 65px">
+                        <option value="3" selected>v3</option>
+                        <option value="2">v2</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-port">Port</label>
+                    <input type="text" id="iperf-port" value="5201" style="width: 70px" />
+                  </div>
+
+                  <div class="control-group">
+                    <label>Protokoll</label>
+                    <div
+                      class="radio-group-net"
+                      style="height: 38px; align-items: center; display: flex; gap: 15px"
+                    >
+                      <label
+                        class="radio-label"
+                        style="display: flex; align-items: center; gap: 6px; cursor: pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="iperf-proto"
+                          value="tcp"
+                          checked
+                          style="cursor: pointer"
+                        />
+                        TCP
+                      </label>
+                      <label
+                        class="radio-label"
+                        style="display: flex; align-items: center; gap: 6px; cursor: pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="iperf-proto"
+                          value="udp"
+                          style="cursor: pointer"
+                        />
+                        UDP
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-duration">Dauer (s)</label>
+                    <input
+                      type="number"
+                      id="iperf-duration"
+                      value="10"
+                      min="1"
+                      style="width: 70px"
+                    />
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-parallel">Parallel</label>
+                    <input
+                      type="number"
+                      id="iperf-parallel"
+                      value="1"
+                      min="1"
+                      style="width: 60px"
+                    />
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-buffer">Buffer</label>
+                    <div class="select-wrapper">
+                      <select id="iperf-buffer" style="width: 90px">
+                        <option value="Auto" selected>Auto</option>
+                        <option value="64K">64K</option>
+                        <option value="128K">128K</option>
+                        <option value="256K">256K</option>
+                        <option value="512K">512K</option>
+                        <option value="1M">1M</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="control-group">
+                    <label for="iperf-bandwidth">Bandbreite (Mbit/s)</label>
+                    <input
+                      type="number"
+                      id="iperf-bandwidth"
+                      value="0"
+                      min="0"
+                      placeholder="0 = max"
+                      style="width: 95px"
+                    />
+                  </div>
+                </div>
+
+                <div class="control-row-net" style="margin-top: 15px; flex-wrap: wrap">
+                  <label
+                    class="checkbox-container"
+                    style="display: flex; align-items: center; gap: 8px; cursor: pointer"
+                  >
+                    <input type="checkbox" id="iperf-reverse" style="cursor: pointer" />
+                    <span class="checkbox-label">Reverse (Server→Client)</span>
+                  </label>
+                  <label
+                    class="checkbox-container"
+                    style="
+                      margin-left: 20px;
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      cursor: pointer;
+                    "
+                  >
+                    <input type="checkbox" id="iperf-bidir" style="cursor: pointer" />
+                    <span class="checkbox-label">Bidirektional</span>
+                  </label>
+                  <label
+                    class="checkbox-container"
+                    style="
+                      margin-left: 20px;
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      cursor: pointer;
+                    "
+                  >
+                    <input type="checkbox" id="iperf-json" style="cursor: pointer" />
+                    <span class="checkbox-label">JSON Output</span>
+                  </label>
+                  <div
+                    class="control-group"
+                    style="
+                      margin-left: 20px;
+                      display: inline-flex;
+                      flex-direction: row;
+                      align-items: center;
+                      gap: 8px;
+                      margin-bottom: 0;
+                    "
+                  >
+                    <label for="iperf-omit" style="margin-bottom: 0">Warmup (s):</label>
+                    <input type="number" id="iperf-omit" value="0" min="0" style="width: 60px" />
+                  </div>
+                </div>
+
+                <div class="button-group-net" style="margin-top: 20px">
+                  <button id="iperf-btn-start" class="btn btn-success">
+                    <i data-lucide="play"></i>
+                    <span>Start Test</span>
+                  </button>
+                  <button id="iperf-btn-stop" class="btn btn-danger" disabled>
+                    <i data-lucide="square"></i>
+                    <span>Stop Test</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- iPerf Console Card -->
+              <div
+                class="card terminal-card"
+                style="
+                  margin-top: 15px;
+                  display: flex;
+                  flex-direction: column;
+                  min-height: 250px;
+                  flex-grow: 1;
+                "
+              >
+                <div class="terminal-header">
+                  <span>iPerf3 Ausgabe</span>
+                  <button class="copy-btn" id="iperf-btn-copy-log" title="Ausgabe kopieren" aria-label="Ausgabe kopieren">
+                    <i data-lucide="copy"></i>
+                  </button>
+                </div>
+                <div
+                  class="terminal-body"
+                  id="iperf-log-output"
+                  style="flex-grow: 1; height: 100%; overflow-y: auto; max-height: 350px"
+                >
+                  Bereit für iPerf3...<br />
+                </div>
+              </div>
+            </div>
+          

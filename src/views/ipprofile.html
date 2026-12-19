@@ -1,0 +1,150 @@
+<div class="profile-modal-grid">
+  <!-- Left Column: Adapter details & Apply Form -->
+  <div class="profile-apply-panel">
+    <h3>Profil anwenden</h3>
+    <div class="form-group-net">
+      <label for="profile-select-adapter">Netzwerkadapter</label>
+      <div class="adapter-select-row">
+        <div class="select-wrapper">
+          <select id="profile-select-adapter">
+            <option value="">Wähle Schnittstelle...</option>
+          </select>
+        </div>
+        <button
+          type="button"
+          id="profile-refresh-btn"
+          class="btn btn-secondary btn-small adapter-refresh-btn"
+          title="Adapter und Status neu einlesen"
+          aria-label="Adapter und Status neu einlesen"
+        >
+          <i data-lucide="refresh-cw"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Adapter Status Box -->
+    <div id="profile-adapter-live-status" class="adapter-live-status-box hidden">
+      Lade Schnittstellen-Status...
+    </div>
+
+    <!-- Admin Warning Banner -->
+    <div id="profile-admin-warning" class="admin-warning-banner hidden">
+      <div class="admin-warning-header">
+        <i data-lucide="shield-alert" style="width: 16px; height: 16px"></i>
+        <span>Admin-Rechte erforderlich</span>
+      </div>
+      <p class="admin-warning-text">
+        Das Ändern von Netzwerkeinstellungen erfordert administrative Rechte.
+      </p>
+      <button
+        id="profile-btn-restart-admin"
+        class="btn btn-danger btn-small"
+        style="align-self: flex-start; margin-top: 5px"
+      >
+        Als Admin neu starten
+      </button>
+    </div>
+
+    <div class="profile-mode-selectors">
+      <label class="radio-label">
+        <input type="radio" name="profile-mode" value="dhcp" checked />
+        <span>Automatisch (DHCP)</span>
+      </label>
+      <label class="radio-label" style="margin-left: 15px">
+        <input type="radio" name="profile-mode" value="static" />
+        <span>Statisch konfigurieren</span>
+      </label>
+    </div>
+
+    <div id="profile-static-fields" class="profile-static-fields hidden">
+      <div class="form-group-net">
+        <label for="profile-ip">IP-Adresse</label>
+        <input type="text" id="profile-ip" placeholder="z.B. 192.168.100.10" />
+      </div>
+      <div class="form-group-net">
+        <label for="profile-mask">Subnetzmaske</label>
+        <input
+          type="text"
+          id="profile-mask"
+          value="255.255.255.0"
+          placeholder="255.255.255.0 oder 24"
+        />
+      </div>
+      <div class="form-group-net">
+        <label for="profile-gateway">Standardgateway</label>
+        <input type="text" id="profile-gateway" placeholder="z.B. 192.168.100.1" />
+      </div>
+      <div class="form-group-net">
+        <label for="profile-dns1">Bevorzugter DNS-Server</label>
+        <input type="text" id="profile-dns1" placeholder="z.B. 8.8.8.8" />
+      </div>
+      <div class="form-group-net">
+        <label for="profile-dns2">Alternativer DNS-Server</label>
+        <input type="text" id="profile-dns2" placeholder="z.B. 1.1.1.1" />
+      </div>
+
+      <div class="extra-ips-form-section">
+        <h4>Sekundäre IPs (Aliase)</h4>
+        <div id="profile-extra-ips-list"></div>
+        <button type="button" id="profile-btn-add-extra-ip" class="btn btn-secondary btn-small">
+          + IP-Adresse hinzufügen
+        </button>
+      </div>
+    </div>
+
+    <div class="button-group-net" style="margin-top: 15px">
+      <button id="profile-apply-btn" class="btn btn-success">Profil anwenden</button>
+      <button id="profile-restore-btn" class="btn btn-secondary">
+        Ursprungszustand wiederherstellen
+      </button>
+    </div>
+
+    <div class="profile-log-panel" data-profile-log>
+      <div class="profile-log-head">
+        <span class="profile-log-title"> <i data-lucide="terminal"></i> Live-Log </span>
+        <div class="profile-log-actions">
+          <button
+            type="button"
+            class="btn btn-secondary btn-small"
+            data-profile-log-copy
+            title="Log kopieren"
+            aria-label="Log kopieren"
+          >
+            <i data-lucide="copy"></i>
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-small"
+            data-profile-log-clear
+            title="Log leeren"
+            aria-label="Log leeren"
+          >
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </div>
+      <div class="profile-log-lines" data-profile-log-lines role="log" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Right Column: Favorites & History -->
+  <div class="profile-lists-panel">
+    <div class="favorites-section">
+      <h3>⭐ Favoriten</h3>
+      <div class="favorites-input-row">
+        <input type="text" id="favorites-new-ip" placeholder="Netzwerk CIDR (z.B. 10.0.0.0/24)" />
+        <button id="favorites-add-btn" class="btn btn-accent">+</button>
+      </div>
+      <div class="profile-scroll-list" id="favorites-list-container">
+        <!-- Dynamically populated favorites -->
+      </div>
+    </div>
+
+    <div class="history-section" style="margin-top: 20px">
+      <h3>📜 Verlauf (Zuletzt angewandt)</h3>
+      <div class="profile-scroll-list" id="history-list-container">
+        <!-- Dynamically populated history -->
+      </div>
+    </div>
+  </div>
+</div>

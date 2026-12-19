@@ -1,0 +1,535 @@
+
+            <!-- Sub-Tab Navigation: Übersicht / Laufwerke / Live-Monitor -->
+            <div class="sub-tabs-bar" id="system-sub-tabs-bar">
+              <button
+                class="sub-tab-btn active"
+                id="system-subtab-btn-overview"
+                data-systemsubtab="overview"
+              >
+                <i data-lucide="monitor"></i>
+                <span>Übersicht</span>
+              </button>
+              <button class="sub-tab-btn" id="system-subtab-btn-disks" data-systemsubtab="disks">
+                <i data-lucide="hard-drive"></i>
+                <span>Laufwerke</span>
+              </button>
+              <button
+                class="sub-tab-btn"
+                id="system-subtab-btn-monitor"
+                data-systemsubtab="monitor"
+              >
+                <i data-lucide="activity"></i>
+                <span>Live-Monitor</span>
+              </button>
+            </div>
+
+            <!-- Pane: Übersicht -->
+            <div id="system-pane-overview" class="sub-pane">
+              <!-- System Cards Grid -->
+              <div class="system-grid">
+                <!-- Left Column -->
+                <div class="system-col">
+                  <!-- Operating System Card -->
+                  <div class="card system-card" id="card-os">
+                    <div class="card-header">
+                      <i data-lucide="monitor"></i>
+                      <h2>Betriebssystem</h2>
+                    </div>
+                    <div class="card-body" id="os-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+
+                  <!-- RAM Card -->
+                  <div class="card system-card" id="card-memory">
+                    <div class="card-header">
+                      <i data-lucide="database"></i>
+                      <h2>Arbeitsspeicher</h2>
+                    </div>
+                    <div class="card-body" id="memory-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+
+                  <!-- Network Global Card -->
+                  <div class="card system-card" id="card-network">
+                    <div class="card-header">
+                      <i data-lucide="globe"></i>
+                      <h2>Netzwerk Global</h2>
+                    </div>
+                    <div class="card-body" id="network-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="system-col">
+                  <!-- CPU Card -->
+                  <div class="card system-card" id="card-cpu">
+                    <div class="card-header">
+                      <i data-lucide="cpu"></i>
+                      <h2>Prozessor</h2>
+                    </div>
+                    <div class="card-body" id="cpu-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+
+                  <!-- GPU Card -->
+                  <div class="card system-card" id="card-gpu">
+                    <div class="card-header">
+                      <i data-lucide="video"></i>
+                      <h2>Grafikkarte</h2>
+                    </div>
+                    <div class="card-body" id="gpu-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+
+                  <!-- Security Card -->
+                  <div class="card system-card" id="card-security">
+                    <div class="card-header">
+                      <i data-lucide="shield"></i>
+                      <h2>Sicherheit</h2>
+                    </div>
+                    <div class="card-body" id="security-card-body">
+                      <!-- Dynamic Rows -->
+                    </div>
+                  </div>
+
+                  <!-- Peripherals Card -->
+                  <div class="card system-card" id="card-usb">
+                    <div class="card-header">
+                      <i data-lucide="usb"></i>
+                      <h2>USB & Peripherie</h2>
+                    </div>
+                    <div class="card-body" id="usb-card-body">
+                      <!-- Summary Row -->
+                      <div class="info-row">
+                        <span class="row-label">Angeschlossen:</span>
+                        <div class="row-value-wrapper">
+                          <span class="row-value" id="usb-count-val">Lade...</span>
+                          <button
+                            class="copy-btn"
+                            data-copy-target="usb-count-val"
+                            title="Kopieren" aria-label="Kopieren"
+                          >
+                            <i data-lucide="copy"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <button id="usb-expand-btn" class="btn btn-secondary btn-full">
+                        <i data-lucide="search"></i>
+                        <span>Peripherie analysieren</span>
+                      </button>
+                      <!-- Expandable Drawer -->
+                      <div id="usb-details-drawer" class="expandable-drawer collapsed">
+                        <div class="table-scroll-container usb-table-container">
+                          <table class="usb-table">
+                            <thead>
+                              <tr>
+                                <th>Gerätename</th>
+                                <th>Kategorie</th>
+                                <th>Typ</th>
+                                <th>Geschwindigkeit</th>
+                                <th>Hersteller</th>
+                              </tr>
+                            </thead>
+                            <tbody id="usb-table-body">
+                              <!-- Populated dynamically -->
+                            </tbody>
+                          </table>
+                        </div>
+                        <p class="usb-hint">
+                          💡 HDD/SSDs und Docking Stations wurden priorisiert und oben in der Liste
+                          markiert.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Power Options Card -->
+                  <div class="card system-card" id="card-power">
+                    <div class="card-header">
+                      <i data-lucide="zap"></i>
+                      <h2>Energieoptionen</h2>
+                    </div>
+                    <div class="card-body" id="power-card-body">
+                      <div class="info-row">
+                        <span class="row-label">Aktueller Plan:</span>
+                        <div class="row-value-wrapper">
+                          <span class="row-value highlight-value" id="power-plan-val">Lade...</span>
+                          <button
+                            class="copy-btn"
+                            data-copy-target="power-plan-val"
+                            title="Kopieren" aria-label="Kopieren"
+                          >
+                            <i data-lucide="copy"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <button id="power-expand-btn" class="btn btn-secondary btn-full">
+                        <i data-lucide="settings"></i>
+                        <span>Erweiterte Energie-Einstellungen</span>
+                      </button>
+                      <!-- Expandable Drawer -->
+                      <div id="power-details-drawer" class="expandable-drawer collapsed">
+                        <div class="power-section">
+                          <h4>Energiesparplan wählen:</h4>
+                          <div id="power-plans-list" class="power-radio-list">
+                            <!-- Dynamic Radio Buttons -->
+                          </div>
+                        </div>
+                        <div class="power-section">
+                          <div class="switch-row">
+                            <span>Windows Schnellstart aktivieren</span>
+                            <label class="switch">
+                              <input
+                                type="checkbox"
+                                id="fast-start-toggle"
+                                title="Windows Schnellstart aktivieren"
+                              />
+                              <span class="slider round"></span>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="power-section">
+                          <h4>Hardware-Aktionen (Netzbetrieb):</h4>
+                          <div class="control-row">
+                            <label>Beim Drücken des Netzschalters:</label>
+                            <div class="segmented-control" id="action-power-btn">
+                              <button class="segment-btn" data-val="0">Nichts tun</button>
+                              <button class="segment-btn" data-val="1">Energie sparen</button>
+                              <button class="segment-btn" data-val="2">Ruhezustand</button>
+                              <button class="segment-btn" data-val="3">Herunterfahren</button>
+                            </div>
+                          </div>
+                          <div class="control-row">
+                            <label>Beim Zuklappen des Laptops:</label>
+                            <div class="segmented-control" id="action-lid-close">
+                              <button class="segment-btn" data-val="0">Nichts tun</button>
+                              <button class="segment-btn" data-val="1">Energie sparen</button>
+                              <button class="segment-btn" data-val="2">Ruhezustand</button>
+                              <button class="segment-btn" data-val="3">Herunterfahren</button>
+                            </div>
+                          </div>
+                        </div>
+                        <button id="win-power-settings-btn" class="btn-link">
+                          🔗 Windows Energieoptionen öffnen
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- end system-pane-overview -->
+
+            <!-- Pane: Laufwerke -->
+            <div id="system-pane-disks" class="sub-pane hidden">
+              <div class="system-disks-section">
+                <div class="section-title">
+                  <i data-lucide="hard-drive"></i>
+                  <h2>Laufwerks-Gesundheit & Details</h2>
+                </div>
+                <div id="dynamic-disks-container" class="disks-container-grid">
+                  <!-- Disk cards added dynamically -->
+                </div>
+              </div>
+            </div>
+            <!-- end system-pane-disks -->
+
+            <!-- Pane: Live-Monitor -->
+            <div
+              id="system-pane-monitor"
+              class="sub-pane hidden"
+              style="display: flex; flex-direction: column; gap: 0"
+            >
+              <div class="monitor-win11-container">
+                <!-- LEFT SIDEBAR: Mini Metric Tiles / Category Selector -->
+                <div class="monitor-win11-sidebar">
+                  <!-- 1. CPU Tile -->
+                  <div class="monitor-sidebar-tile active" data-metric="cpu" id="tile-cpu">
+                    <div class="sidebar-tile-left">
+                      <div class="sidebar-tile-header">
+                        <span class="sidebar-tile-name">CPU</span>
+                        <span id="sidebar-cpu-val" class="sidebar-tile-val">0.0%</span>
+                      </div>
+                      <span id="sidebar-cpu-sub" class="sidebar-tile-sub">Auslastung</span>
+                    </div>
+                    <div class="sidebar-tile-right">
+                      <canvas
+                        id="sidebar-cpu-canvas"
+                        class="sidebar-sparkline"
+                        width="96"
+                        height="40"
+                      ></canvas>
+                    </div>
+                  </div>
+
+                  <!-- 2. RAM Tile -->
+                  <div class="monitor-sidebar-tile" data-metric="ram" id="tile-ram">
+                    <div class="sidebar-tile-left">
+                      <div class="sidebar-tile-header">
+                        <span class="sidebar-tile-name">Arbeitsspeicher</span>
+                        <span id="sidebar-ram-val" class="sidebar-tile-val">0%</span>
+                      </div>
+                      <span id="sidebar-ram-sub" class="sidebar-tile-sub">-- / -- GB</span>
+                    </div>
+                    <div class="sidebar-tile-right">
+                      <canvas
+                        id="sidebar-ram-canvas"
+                        class="sidebar-sparkline"
+                        width="96"
+                        height="40"
+                      ></canvas>
+                    </div>
+                  </div>
+
+                  <!-- 3. GPU Tile -->
+                  <div class="monitor-sidebar-tile" data-metric="gpu" id="tile-gpu">
+                    <div class="sidebar-tile-left">
+                      <div class="sidebar-tile-header">
+                        <span class="sidebar-tile-name">Grafikkarte</span>
+                        <span id="sidebar-gpu-val" class="sidebar-tile-val">0%</span>
+                      </div>
+                      <span id="sidebar-gpu-sub" class="sidebar-tile-sub">-- °C</span>
+                    </div>
+                    <div class="sidebar-tile-right">
+                      <canvas
+                        id="sidebar-gpu-canvas"
+                        class="sidebar-sparkline"
+                        width="96"
+                        height="40"
+                      ></canvas>
+                    </div>
+                  </div>
+
+                  <!-- 4. VRAM Tile -->
+                  <div class="monitor-sidebar-tile" data-metric="vram" id="tile-vram">
+                    <div class="sidebar-tile-left">
+                      <div class="sidebar-tile-header">
+                        <span class="sidebar-tile-name">VRAM</span>
+                        <span id="sidebar-vram-val" class="sidebar-tile-val">0%</span>
+                      </div>
+                      <span id="sidebar-vram-sub" class="sidebar-tile-sub">-- / -- GB</span>
+                    </div>
+                    <div class="sidebar-tile-right">
+                      <canvas
+                        id="sidebar-vram-canvas"
+                        class="sidebar-sparkline"
+                        width="96"
+                        height="40"
+                      ></canvas>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- RIGHT MAIN STAGE: Hero Graph & Deep Diagnostics -->
+                <div class="monitor-win11-stage">
+                  <!-- Toolbar & Header -->
+                  <div class="monitor-stage-header">
+                    <div class="monitor-stage-title-block">
+                      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                        <h3 id="monitor-hero-title" class="monitor-hero-title">CPU</h3>
+                        <span id="monitor-hero-badge" class="hero-chip">60 Sekunden</span>
+                      </div>
+                      <span id="monitor-hero-subtitle" class="monitor-hero-subtitle"
+                        >Prozessor-Auslastung</span
+                      >
+                    </div>
+                    <div class="monitor-stage-controls">
+                      <div class="polling-rate-group">
+                        <button class="btn btn-secondary polling-rate-btn active" data-rate="1000">
+                          1s
+                        </button>
+                        <button class="btn btn-secondary polling-rate-btn" data-rate="2000">
+                          2s
+                        </button>
+                        <button class="btn btn-secondary polling-rate-btn" data-rate="5000">
+                          5s
+                        </button>
+                      </div>
+                      <button
+                        id="monitor-btn-pause"
+                        class="btn btn-secondary btn-small"
+                        title="Messung pausieren/fortsetzen"
+                      >
+                        <i data-lucide="pause" style="width: 14px; height: 14px"></i>
+                        <span>Pause</span>
+                      </button>
+                      <button
+                        id="monitor-btn-snapshot"
+                        class="btn btn-secondary btn-small"
+                        title="Aktuellen Snapshot als JSON exportieren"
+                      >
+                        <i data-lucide="camera" style="width: 14px; height: 14px"></i>
+                        <span>Snapshot</span>
+                      </button>
+                      <button
+                        id="monitor-btn-csv"
+                        class="btn btn-secondary btn-small"
+                        title="Gesamte Messreihe als CSV exportieren"
+                      >
+                        <i data-lucide="download" style="width: 14px; height: 14px"></i>
+                        <span>CSV</span>
+                      </button>
+                      <button
+                        id="monitor-btn-open-folder"
+                        class="btn btn-secondary btn-small"
+                        title="Snapshot-Verzeichnis öffnen"
+                      >
+                        <i data-lucide="folder-open" class="icon-small"></i>
+                        <span>Ordner</span>
+                      </button>
+                      <button
+                        id="monitor-btn-stress"
+                        class="btn btn-secondary btn-small monitor-btn-stress"
+                        title="Hardware-Stresstest (CPU & GPU) öffnen"
+                      >
+                        <i data-lucide="flame" class="icon-small text-accent-orange"></i>
+                        <span>Stresstest</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Collapsible Stresstest Cockpit Panel -->
+                  <div id="monitor-stress-panel" class="monitor-stress-panel collapsed">
+                    <div class="stress-panel-header">
+                      <div class="stress-panel-title">
+                        <i data-lucide="flame" class="stress-icon-flame"></i>
+                        <h4>Hardware-Stresstest</h4>
+                        <span id="stress-status-pill" class="status-pill status-pill-inactive">Inaktiv</span>
+                        <span id="stress-throttling-badge" class="stress-throttling-badge hidden">⚠️ Thermal Throttling erkannt</span>
+                      </div>
+                      <div class="stress-panel-quick-stats">
+                        <span id="stress-timer-display" class="stress-timer">00:00 / 01:00</span>
+                        <button id="stress-btn-close" class="btn-icon" title="Schließen" aria-label="Schließen">
+                          <i data-lucide="x" class="icon-small"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="stress-panel-body">
+                      <!-- Configuration Grid -->
+                      <div class="stress-config-grid">
+                        <!-- Target Mode -->
+                        <div class="stress-config-group">
+                          <label class="stress-label">Test-Ziel</label>
+                          <div class="segmented-control" id="stress-target-mode">
+                            <button class="segment-btn active" data-target="both">CPU + GPU</button>
+                            <button class="segment-btn" data-target="cpu">Nur CPU</button>
+                            <button class="segment-btn" data-target="gpu">Nur GPU</button>
+                          </div>
+                        </div>
+
+                        <!-- Duration -->
+                        <div class="stress-config-group">
+                          <label class="stress-label">Dauer</label>
+                          <div class="segmented-control" id="stress-duration-select">
+                            <button class="segment-btn" data-duration="30">30s</button>
+                            <button class="segment-btn active" data-duration="60">60s</button>
+                            <button class="segment-btn" data-duration="120">2m</button>
+                            <button class="segment-btn" data-duration="300">5m</button>
+                            <button class="segment-btn" data-duration="0">Manuell</button>
+                          </div>
+                        </div>
+
+                        <!-- CPU Option -->
+                        <div class="stress-config-group" id="stress-cpu-config">
+                          <label class="stress-label">CPU-Last</label>
+                          <div class="segmented-control" id="stress-cpu-threads-select">
+                            <button class="segment-btn active" data-threads="all">Alle Kerne (100%)</button>
+                            <button class="segment-btn" data-threads="half">50% Kerne</button>
+                          </div>
+                        </div>
+
+                        <!-- GPU Resolution -->
+                        <div class="stress-config-group" id="stress-gpu-config">
+                          <label class="stress-label">GPU-Auflösung</label>
+                          <div class="segmented-control" id="stress-gpu-resolution-select">
+                            <button class="segment-btn active" data-resolution="1080p" title="Full HD (1920×1080 • 2.1 MP)">1080p</button>
+                            <button class="segment-btn" data-resolution="1440p" title="2K QHD (2560×1440 • 3.7 MP)">1440p</button>
+                            <button class="segment-btn" data-resolution="4k" title="4K UHD (3840×2160 • 8.3 MP)">4K</button>
+                            <button class="segment-btn" data-resolution="8k" title="8K FUHD (7680×4320 • 33.2 MP)">8K</button>
+                            <button class="segment-btn" data-resolution="16k" title="16K Extreme (15360×8640 • 132.7 MP)">16K</button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Actions & Telemetry Bar -->
+                      <div class="stress-actions-bar">
+                        <div class="stress-action-buttons">
+                          <button id="stress-btn-toggle" class="btn btn-accent">
+                            <i data-lucide="play" class="icon-small"></i>
+                            <span>Stresstest starten</span>
+                          </button>
+                          <button id="stress-btn-toggle-visual" class="btn btn-secondary btn-small">
+                            <i data-lucide="eye" class="icon-small"></i>
+                            <span>3D-Visualisierung</span>
+                          </button>
+                        </div>
+
+                        <div class="stress-live-badges">
+                          <div class="stress-badge-item">
+                            <span class="stress-badge-label">CPU</span>
+                            <span id="stress-live-cpu-val" class="stress-badge-val">--%</span>
+                            <span id="stress-live-cpu-temp" class="stress-badge-temp" title="CPU-Temperatur (N/A: Windows stellt ohne Ring-0-Treiber keine CPU-Sensoren bereit)">--°C</span>
+                          </div>
+                          <div class="stress-badge-item">
+                            <span class="stress-badge-label">GPU</span>
+                            <span id="stress-live-gpu-val" class="stress-badge-val">--%</span>
+                            <span id="stress-live-gpu-temp" class="stress-badge-temp" title="GPU-Temperatur (Live WDDM/D3D-Sensor)">--°C</span>
+                          </div>
+                          <div class="stress-badge-item stress-badge-gpu-name">
+                            <span class="stress-badge-label">Aktive GPU</span>
+                            <span id="stress-gpu-name-badge" class="stress-badge-gpu-text">Grafikkarte</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 3D Raymarching Canvas Visualizer (Hidden by default) -->
+                      <div id="stress-visualizer-container" class="stress-visualizer-wrap hidden">
+                        <canvas id="stress-webgl-canvas" class="stress-webgl-canvas" width="640" height="180"></canvas>
+                        <div class="stress-canvas-overlay">
+                          <span id="stress-canvas-overlay-text">WebGL2 Raymarching Engine (Full HD • 2.1 MP)</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Hero Value Display -->
+                  <div class="monitor-hero-meta-row">
+                    <div class="hero-val-display">
+                      <span id="monitor-hero-primary-val" class="hero-primary-val">0.0%</span>
+                      <span id="monitor-hero-secondary-val" class="hero-secondary-val"
+                        >Aktuelle Gesamtauslastung</span
+                      >
+                    </div>
+                    <div class="hero-time-scale">
+                      <span>100% Skala</span>
+                      <span style="color: var(--text-muted); font-size: 11px"
+                        >● Echtzeit-Telemetrie</span
+                      >
+                    </div>
+                  </div>
+
+                  <!-- Large Hero Canvas Graph -->
+                  <div class="monitor-hero-canvas-wrap">
+                    <canvas
+                      id="monitor-hero-canvas"
+                      class="monitor-hero-canvas"
+                      height="240"
+                    ></canvas>
+                  </div>
+
+                  <!-- Bottom Diagnostics Property Grid -->
+                  <div id="monitor-hero-details-grid" class="monitor-hero-details-grid">
+                    <!-- Populated dynamically per metric -->
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- end system-pane-monitor -->
+          

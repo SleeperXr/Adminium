@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: asset:; style-src 'self' 'unsafe-inline'; font-src 'self' asset: http://ipc.localhost https://tauri.localhost; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://tauri.localhost"
+    />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adminium</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+
+  <body>
+    <div class="app-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <!-- Logo Area -->
+        <div
+          class="logo-container"
+          id="app-logo-container"
+          style="cursor: pointer"
+          title="Über Adminium"
+        >
+          <img src="/logo.png" alt="Adminium Logo" class="logo-image" />
+        </div>
+
+        <!-- Navigation Label -->
+        <div class="nav-label">NAVIGATION</div>
+
+        <nav class="nav-menu">
+          <button class="nav-item active" data-tab="dashboard">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Dashboard</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="system">
+            <i data-lucide="monitor"></i>
+            <span>System</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="network">
+            <i data-lucide="activity"></i>
+            <span>Netzwerk</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="ipprofile">
+            <i data-lucide="sliders"></i>
+            <span>IP-Profile</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="unifi">
+            <i data-lucide="router"></i>
+            <span>UniFi</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="speedtest">
+            <i data-lucide="gauge"></i>
+            <span>Speedtest</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="software">
+            <i data-lucide="package"></i>
+            <span>Software</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="updates">
+            <i data-lucide="refresh-cw"></i>
+            <span>Updates</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="disk_analyzer">
+            <i data-lucide="hard-drive"></i>
+            <span>Speicher</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="secureboot">
+            <i data-lucide="lock"></i>
+            <span>UEFI Zertifikate</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="optimizer">
+            <i data-lucide="trash-2"></i>
+            <span>Bereinigen</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="maintenance">
+            <i data-lucide="wrench"></i>
+            <span>Wartung</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="tools">
+            <i data-lucide="sliders"></i>
+            <span>Toolbox</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button class="nav-item" data-tab="links">
+            <i data-lucide="link"></i>
+            <span>Links</span>
+            <span class="nav-arrow">›</span>
+          </button>
+        </nav>
+
+        <!-- Settings Section -->
+        <div class="sidebar-footer">
+          <div class="nav-label">EINSTELLUNGEN</div>
+          <button class="nav-item nav-item-bottom" data-tab="settings">
+            <i data-lucide="settings"></i>
+            <span>Einstellungen</span>
+            <span class="nav-arrow">›</span>
+          </button>
+          <button
+            id="btn-minimize-to-tray"
+            class="nav-item nav-item-bottom"
+            style="
+              margin-top: 5px;
+              background-color: rgba(0, 184, 230, 0.05);
+              border: 1px solid rgba(0, 184, 230, 0.15);
+            "
+          >
+            <i data-lucide="minus-square"></i>
+            <span style="font-weight: 600">In Tray minimieren</span>
+          </button>
+          <button
+            id="btn-admin-restart"
+            class="nav-item nav-item-bottom nav-item-admin"
+            style="
+              display: none;
+              background-color: rgba(231, 76, 60, 0.08);
+              border: 1px solid rgba(231, 76, 60, 0.2);
+              margin-top: 5px;
+            "
+          >
+            <i data-lucide="shield-alert" style="color: #ff4d4d"></i>
+            <span style="color: #ff4d4d; font-weight: 600">Admin-Neustart</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Container -->
+      <div class="main-container">
+        <!-- Header -->
+        <header class="app-header">
+          <div class="header-title">
+            <h1 id="module-title">Dashboard</h1>
+            <p class="header-subtitle">Modulares Administrations-Toolkit</p>
+          </div>
+          <div class="header-actions">
+            <div id="system-actions" class="system-actions hidden">
+              <button id="btn-hwinfo" class="btn btn-secondary">
+                <i data-lucide="info"></i>
+                <span>HWiNFO</span>
+              </button>
+              <button id="btn-copy-all" class="btn btn-secondary">
+                <i data-lucide="copy"></i>
+                <span>Alle Kopieren</span>
+              </button>
+              <button id="btn-system-refresh" class="btn btn-secondary">
+                <i data-lucide="refresh-cw"></i>
+                <span>Aktualisieren</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="content-area">
+          <!-- Dashboard View -->
+          <div id="dashboard-view" class="view-panel active"></div>
+
+          <!-- Disk Analyzer View -->
+          <div id="disk-view" class="view-panel"></div>
+
+          <!-- System View (hidden by default) -->
+          <div id="system-view" class="view-panel"></div>
+          <!-- end system-view -->
+
+          <!-- Network View (hidden by default) -->
+          <div id="ipprofile-view" class="view-panel"></div>
+
+          <div id="network-view" class="view-panel"></div>
+
+          <!-- UniFi View (hidden by default) -->
+          <div id="unifi-view" class="view-panel"></div>
+
+          <!-- Speedtest View (hidden by default) -->
+          <div id="speedtest-view" class="view-panel"></div>
+
+          <!-- Software View (hidden by default) -->
+          <div id="software-view" class="view-panel"></div>
+
+          <!-- Windows Updates View (hidden by default) -->
+          <div id="updates-view" class="view-panel"></div>
+
+          <!-- Secure Boot View (hidden by default) -->
+          <div id="secureboot-view" class="view-panel"></div>
+          <!-- end secureboot-view -->
+
+          <!-- System Optimizer View (hidden by default) -->
+          <div id="optimizer-view" class="view-panel"></div>
+
+          <!-- Maintenance View (hidden by default) -->
+          <div id="maintenance-view" class="view-panel"></div>
+
+          <!-- Toolbox View (hidden by default) -->
+          <div id="tools-view" class="view-panel"></div>
+
+          <!-- Links View (hidden by default) -->
+          <div id="links-view" class="view-panel"></div>
+
+          <!-- Settings View (hidden by default) -->
+          <div id="settings-view" class="view-panel"></div>
+        </main>
+
+        <!-- Footer / Status Bar -->
+        <footer class="status-bar">
+          <div class="status-left">
+            <span class="status-indicator ready" id="status-indicator"></span>
+            <span id="status-text" class="status-text-item">System bereit</span>
+
+            <span class="divider">|</span>
+            <span
+              id="status-admin"
+              class="status-text-item admin-status"
+              title="Admin-Status"
+              style="font-weight: bold; cursor: pointer"
+              >Lade Admin-Status...</span
+            >
+
+            <span class="divider">|</span>
+            <span
+              id="status-ip"
+              class="status-text-item copyable-status-item"
+              title="Klicken zum Kopieren (IP)"
+              style="cursor: pointer"
+              >📡 Lade IP...</span
+            >
+
+            <span class="divider">|</span>
+            <span
+              id="status-host"
+              class="status-text-item copyable-status-item"
+              title="Klicken zum Kopieren (Hostname)"
+              style="cursor: pointer"
+              >🖥️ Lade Host...</span
+            >
+
+            <span class="divider">|</span>
+            <span
+              id="status-serial"
+              class="status-text-item copyable-status-item"
+              title="Klicken zum Kopieren (Seriennummer)"
+              style="cursor: pointer"
+              >🔢 Lade S/N...</span
+            >
+
+            <span class="divider">|</span>
+            <span
+              id="status-subnet"
+              class="status-text-item copyable-status-item"
+              title="Klicken zum Kopieren (Subnetz)"
+              style="cursor: pointer"
+              >🕸️ Lade Subnetz...</span
+            >
+          </div>
+          <div class="status-right">
+            <span id="status-disk-stats" style="display: none; align-items: center; gap: 6px">
+              <span id="status-files">0 Dateien</span>
+              <span class="divider">|</span>
+              <span id="status-size">0 B</span>
+              <span class="divider">|</span>
+            </span>
+            <span
+              id="status-version"
+              style="cursor: pointer"
+              title="Klicken zum Kopieren"
+              class="copyable-status-item"
+              >v1.0.0</span
+            >
+          </div>
+        </footer>
+
+        <!-- Tools Drawer Handle -->
+        <div id="tools-drawer-handle" class="tools-drawer-handle">
+          <span class="handle-arrow">‹</span>
+        </div>
+
+        <!-- Tools Drawer (Widget Hub) -->
+        <div id="tools-drawer" class="tools-drawer">
+          <div id="tools-drawer-resizer" class="tools-drawer-resizer"></div>
+          <div class="drawer-header">
+            <div class="drawer-header-left">
+              <i data-lucide="sliders" class="drawer-header-icon"></i>
+              <h2>Widget Hub</h2>
+            </div>
+            <button
+              id="tools-drawer-close"
+              class="btn-icon-only"
+              title="Schließen"
+              aria-label="Schließen"
+            >
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <div class="drawer-content">
+            <!-- Section 1: Network Profile Panel -->
+            <div class="drawer-section">
+              <div class="section-title">
+                <i data-lucide="activity"></i>
+                <h3>Netzwerk-Profil</h3>
+              </div>
+              <div class="widget-network-grid">
+                <!-- Col 1: Adapter Selector & Live Status Box -->
+                <div class="widget-network-col">
+                  <div class="form-group-net">
+                    <label for="widget-select-adapter">Netzwerkadapter</label>
+                    <div class="adapter-select-row">
+                      <div class="select-wrapper">
+                        <select id="widget-select-adapter">
+                          <option value="">Wähle Schnittstelle...</option>
+                        </select>
+                      </div>
+                      <button
+                        type="button"
+                        id="widget-refresh-btn"
+                        class="btn btn-secondary btn-small adapter-refresh-btn"
+                        title="Adapter und Status neu einlesen"
+                        aria-label="Adapter und Status neu einlesen"
+                      >
+                        <i data-lucide="refresh-cw"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <!-- Live Status Details Box -->
+                  <div id="widget-adapter-live-status" class="adapter-live-status-box">
+                    Wähle einen Adapter, um den Status anzuzeigen.
+                  </div>
+                </div>
+
+                <!-- Col 2: DHCP & Static configuration Settings -->
+                <div class="widget-network-col">
+                  <div class="form-group-checkbox" style="margin-bottom: 12px">
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="widget-dhcp-toggle" checked />
+                      <span class="checkbox-label">Automatisch (DHCP)</span>
+                    </label>
+                  </div>
+                  <div id="widget-static-fields" class="profile-static-fields hidden">
+                    <div class="form-group-net">
+                      <label for="widget-ip">IP-Adresse</label>
+                      <input type="text" id="widget-ip" placeholder="z.B. 192.168.100.10" />
+                    </div>
+                    <div class="form-group-net">
+                      <label for="widget-mask">Subnetzmaske</label>
+                      <input
+                        type="text"
+                        id="widget-mask"
+                        value="255.255.255.0"
+                        placeholder="255.255.255.0 oder 24"
+                      />
+                    </div>
+                    <div class="form-group-net">
+                      <label for="widget-gateway">Standardgateway</label>
+                      <input type="text" id="widget-gateway" placeholder="z.B. 192.168.100.1" />
+                    </div>
+                    <div class="form-group-net">
+                      <label for="widget-dns1">Bevorzugter DNS-Server</label>
+                      <input type="text" id="widget-dns1" placeholder="z.B. 8.8.8.8" />
+                    </div>
+                    <div class="form-group-net">
+                      <label for="widget-dns2">Alternativer DNS-Server</label>
+                      <input type="text" id="widget-dns2" placeholder="z.B. 1.1.1.1" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Col 3: Favorites List & Actions -->
+                <div class="widget-network-col">
+                  <span class="widget-section-label">⭐ Schnell-Favoriten</span>
+                  <div
+                    class="profile-scroll-list"
+                    id="widget-favorites-list"
+                    style="height: 120px; margin-bottom: 12px"
+                  >
+                    <!-- Dynamically populated favorites -->
+                  </div>
+                  <div class="widget-actions-buttons">
+                    <button id="widget-profile-apply" class="btn btn-success btn-full">
+                      <i data-lucide="check"></i> <span>Profil anwenden</span>
+                    </button>
+                    <button id="widget-profile-restore" class="btn btn-secondary btn-full">
+                      <i data-lucide="rotate-ccw"></i> <span>Zurücksetzen</span>
+                    </button>
+                    <button
+                      id="widget-btn-ip-manager"
+                      class="btn btn-accent btn-full animate-pulse-accent"
+                    >
+                      <i data-lucide="sliders"></i> <span>IP Manager öffnen</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="profile-log-panel profile-log-compact" data-profile-log>
+                <div class="profile-log-head">
+                  <span class="profile-log-title"> <i data-lucide="terminal"></i> Live-Log </span>
+                  <div class="profile-log-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-small"
+                      data-profile-log-copy
+                      title="Log kopieren"
+                      aria-label="Log kopieren"
+                    >
+                      <i data-lucide="copy"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-small"
+                      data-profile-log-clear
+                      title="Log leeren"
+                      aria-label="Log leeren"
+                    >
+                      <i data-lucide="trash-2"></i>
+                    </button>
+                  </div>
+                </div>
+                <div
+                  class="profile-log-lines"
+                  data-profile-log-lines
+                  role="log"
+                  aria-live="polite"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Section 2: Quick Shortcuts -->
+            <div class="drawer-section">
+              <div class="section-title">
+                <i data-lucide="grid"></i>
+                <h3>Schnellzugriff</h3>
+              </div>
+              <div id="widget-shortcuts-grid" class="widget-shortcuts-grid">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Section 2b: SSH quick connect -->
+            <div class="drawer-section">
+              <div class="section-title">
+                <i data-lucide="square-terminal"></i>
+                <h3>SSH</h3>
+              </div>
+              <div class="widget-ssh">
+                <button type="button" id="widget-ssh-new" class="btn btn-accent btn-full">
+                  <i data-lucide="plus"></i> <span>Neue SSH-Verbindung</span>
+                </button>
+                <ul
+                  id="widget-ssh-recent"
+                  class="widget-ssh-recent"
+                  aria-label="Letzte SSH-Verbindungen"
+                >
+                  <!-- Populated by toolsDrawer/sshQuickConnect.ts -->
+                </ul>
+              </div>
+            </div>
+
+            <!-- Section 3: Stopwatch (Task-Timer) -->
+            <div class="drawer-section">
+              <div class="section-title">
+                <i data-lucide="clock"></i>
+                <h3>Task-Timer</h3>
+              </div>
+              <div class="widget-stopwatch-card">
+                <div id="widget-stopwatch-time" class="widget-stopwatch-time">00:00:00</div>
+                <div class="widget-stopwatch-controls">
+                  <button id="widget-stopwatch-start" class="btn btn-accent">
+                    <i data-lucide="play"></i> <span>Start</span>
+                  </button>
+                  <button id="widget-stopwatch-reset" class="btn btn-secondary">
+                    <i data-lucide="refresh-cw"></i> <span>Reset</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Guarded Actions -->
+            <div class="drawer-bottom-bar">
+              <div id="widget-admin-lock-warning" class="widget-admin-lock-warning hidden">
+                <i data-lucide="lock" style="width: 14px; height: 14px"></i>
+                <span>Aktionen erfordern Administratorrechte.</span>
+              </div>
+              <button id="btn-widget-reboot" class="btn btn-danger btn-full">
+                <i data-lucide="power"></i>
+                <span>System Neustart</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IP Profile Manager Modal -->
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu hidden">
+      <button id="ctx-open-explorer" class="context-menu-item">
+        <i data-lucide="folder-open"></i>
+        <span>Im Explorer öffnen</span>
+      </button>
+      <button id="ctx-copy-path" class="context-menu-item">
+        <i data-lucide="copy"></i>
+        <span>Pfad kopieren</span>
+      </button>
+    </div>
+
+    <!-- Network Context Menu -->
+    <div id="network-context-menu" class="context-menu hidden">
+      <button id="net-ctx-http" class="context-menu-item">
+        <i data-lucide="globe"></i>
+        <span>HTTP</span>
+      </button>
+      <button id="net-ctx-https" class="context-menu-item">
+        <i data-lucide="shield"></i>
+        <span>HTTPS</span>
+      </button>
+      <div class="context-menu-separator"></div>
+      <button id="net-ctx-rdp" class="context-menu-item">
+        <i data-lucide="monitor"></i>
+        <span>RDP Verbinden</span>
+      </button>
+      <button id="net-ctx-ssh" class="context-menu-item">
+        <i data-lucide="terminal"></i>
+        <span>SSH</span>
+      </button>
+      <button id="net-ctx-powershell" class="context-menu-item">
+        <i data-lucide="terminal"></i>
+        <span>PowerShell Remote</span>
+      </button>
+      <button id="net-ctx-share" class="context-menu-item">
+        <i data-lucide="folder-open"></i>
+        <span>Freigabe öffnen</span>
+      </button>
+      <button id="net-ctx-ping" class="context-menu-item">
+        <i data-lucide="activity"></i>
+        <span>Ping Console</span>
+      </button>
+      <div class="context-menu-separator"></div>
+      <button id="net-ctx-copy-ip" class="context-menu-item">
+        <i data-lucide="copy"></i>
+        <span>IP Kopieren</span>
+      </button>
+      <button id="net-ctx-copy-mac" class="context-menu-item">
+        <i data-lucide="copy"></i>
+        <span>MAC Kopieren</span>
+      </button>
+    </div>
+
+    <!-- SSH login prompt (network scan context menu) -->
+    <div
+      id="ssh-connect-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ssh-connect-title"
+    >
+      <form id="ssh-connect-form" class="modal-card ssh-connect-card" novalidate>
+        <div class="modal-header">
+          <h2 id="ssh-connect-title"><i data-lucide="terminal"></i> SSH-Verbindung</h2>
+          <button
+            type="button"
+            id="ssh-connect-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="ssh-connect-fields">
+          <label class="ssh-connect-field" for="ssh-connect-host">
+            <span>Host</span>
+            <input
+              id="ssh-connect-host"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="253"
+              placeholder="IP-Adresse oder Name, z. B. 192.168.1.20"
+              aria-describedby="ssh-connect-error"
+            />
+          </label>
+          <label class="ssh-connect-field ssh-connect-field--port" for="ssh-connect-port">
+            <span>Port</span>
+            <input id="ssh-connect-port" type="number" min="1" max="65535" value="22" />
+          </label>
+        </div>
+        <label class="ssh-connect-field" for="ssh-connect-user">
+          <span>Benutzer</span>
+          <input
+            id="ssh-connect-user"
+            type="text"
+            autocomplete="username"
+            spellcheck="false"
+            maxlength="32"
+            placeholder="z. B. root, ubnt, pi"
+            aria-describedby="ssh-connect-error"
+          />
+        </label>
+        <label class="ssh-connect-field" for="ssh-connect-password">
+          <span>Passwort</span>
+          <input id="ssh-connect-password" type="password" autocomplete="off" spellcheck="false" />
+        </label>
+        <p id="ssh-connect-error" class="ssh-connect-error" role="alert" hidden></p>
+        <p class="ssh-connect-hint">
+          Öffnet die eingebaute Konsole. Das Passwort wird nicht gespeichert.
+        </p>
+        <div class="ssh-connect-actions">
+          <button
+            type="button"
+            id="ssh-connect-external"
+            class="btn btn-secondary ssh-connect-external"
+            title="Mit ssh.exe in einem eigenen Fenster öffnen; das Passwort fragt dann ssh.exe ab"
+          >
+            Windows-Terminal
+          </button>
+          <button type="button" id="ssh-connect-cancel" class="btn btn-secondary">Abbrechen</button>
+          <button type="submit" id="ssh-connect-submit" class="btn btn-accent">Verbinden</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- WMI AV Cleaner Modal -->
+    <div id="av-cleaner-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="width: 550px; max-height: 480px; display: flex; flex-direction: column"
+      >
+        <div class="modal-header">
+          <h2><i data-lucide="shield-alert"></i> WMI Virenscanner-Bereinigung</h2>
+          <button
+            id="av-cleaner-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div
+          style="
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+          "
+        >
+          <p style="margin: 0; font-size: 13px; color: var(--text-secondary)">
+            Hier sind alle in der Windows-Sicherheitsverwaltung (WMI root/SecurityCenter2)
+            registrierten Antiviren-Produkte aufgelistet. Löschen Sie veraltete oder nicht mehr
+            installierte Einträge.
+          </p>
+          <div id="av-cleaner-list" style="display: flex; flex-direction: column; gap: 8px">
+            <!-- AV list items -->
+          </div>
+        </div>
+        <div
+          style="
+            padding: 12px 20px;
+            border-top: 1px solid var(--divider);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.1);
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+          "
+        >
+          <span style="font-size: 11px; color: var(--warning); font-weight: 500"
+            >Hinweis: Nur deinstallierte Scanner löschen!</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Rename Adapter Modal -->
+    <div id="rename-adapter-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="width: 400px; max-height: 250px; display: flex; flex-direction: column"
+      >
+        <div class="modal-header">
+          <h2><i data-lucide="edit"></i> Adapter umbenennen</h2>
+          <button
+            id="rename-adapter-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-size: 12px; color: var(--text-secondary)" id="rename-adapter-current">
+            Aktueller Name: -
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 5px">
+            <label
+              for="rename-adapter-input"
+              style="font-size: 11px; color: var(--text-secondary); font-weight: 600"
+              >Neuer Name:</label
+            >
+            <input
+              type="text"
+              id="rename-adapter-input"
+              style="
+                padding: 8px 12px;
+                border-radius: 4px;
+                border: 1px solid var(--border);
+                background: var(--bg-dark);
+                color: var(--text-primary);
+                font-size: 13px;
+              "
+            />
+          </div>
+          <button
+            id="rename-adapter-btn-submit"
+            class="btn btn-accent"
+            style="margin-top: 10px; width: 100%"
+          >
+            Umbenennen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcut Config Modal -->
+    <div id="shortcut-config-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="width: 450px; max-height: 500px; display: flex; flex-direction: column"
+      >
+        <div class="modal-header">
+          <h2><i data-lucide="sliders"></i> Shortcuts anpassen</h2>
+          <button
+            id="shortcut-config-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div style="padding: 20px; overflow-y: auto; flex-grow: 1">
+          <p style="margin: 0 0 15px 0; font-size: 12px; color: var(--text-secondary)">
+            Wähle die Tools aus, die im Widget Hub (Seitenmenü) angezeigt werden sollen.
+          </p>
+          <div id="shortcut-config-list" style="display: flex; flex-direction: column; gap: 8px">
+            <!-- Checkboxes populated dynamically -->
+          </div>
+        </div>
+        <div
+          style="
+            padding: 15px 20px;
+            border-top: 1px solid var(--divider);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.1);
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+          "
+        >
+          <button id="shortcut-config-cancel" class="btn btn-secondary btn-small">Abbrechen</button>
+          <button id="shortcut-config-save" class="btn btn-accent btn-small">Speichern</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Changelog Modal -->
+    <div id="changelog-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="width: 600px; max-height: 500px; display: flex; flex-direction: column"
+      >
+        <div class="modal-header">
+          <h2><i data-lucide="info"></i> App Changelog</h2>
+          <button
+            id="changelog-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div style="padding: 20px; overflow-y: auto; flex-grow: 1">
+          <textarea
+            id="changelog-content"
+            title="App Changelog"
+            style="
+              width: 100%;
+              height: 350px;
+              font-family: monospace;
+              font-size: 13px;
+              background: var(--bg-dark);
+              color: var(--text-primary);
+              border: 1px solid var(--border);
+              padding: 15px;
+              border-radius: 6px;
+              resize: none;
+            "
+            readonly
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="
+          width: 450px;
+          display: flex;
+          flex-direction: column;
+          text-align: center;
+          align-items: center;
+          padding: 25px;
+        "
+      >
+        <div
+          class="modal-header"
+          style="
+            width: 100%;
+            border-bottom: none;
+            display: flex;
+            justify-content: flex-end;
+            padding: 0;
+          "
+        >
+          <button
+            id="about-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+            style="background: none; border: none; cursor: pointer; color: var(--text-secondary)"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <img
+          src="/src/assets/logo.png"
+          alt="Adminium Logo"
+          style="width: 80px; height: auto; margin-bottom: 20px"
+        />
+        <h2 style="margin: 0 0 10px 0; font-size: 20px; color: var(--text-primary)">Adminium</h2>
+
+        <div
+          style="margin: 15px 0; font-size: 14px; line-height: 1.6; color: var(--text-secondary)"
+        >
+          <p style="margin: 0; font-weight: bold; color: var(--text-primary)">SleeperXr</p>
+          <p style="margin: 0 0 15px 0">Open Source unter der MIT-Lizenz</p>
+          <div
+            style="
+              border-top: 1px solid rgba(255, 255, 255, 0.1);
+              padding-top: 15px;
+              font-size: 12px;
+              color: var(--text-secondary);
+            "
+          >
+            <p style="margin: 0">
+              Version:
+              <span id="about-version" style="color: var(--accent); font-weight: bold">0.7.3</span>
+            </p>
+            <p style="margin: 3px 0 0 0">
+              Build-Datum:
+              <span id="about-build-date" style="color: var(--accent); font-weight: bold"
+                >13.07.2026</span
+              >
+            </p>
+          </div>
+          <button
+            id="about-btn-changelog"
+            class="btn btn-secondary btn-small"
+            style="margin-top: 15px"
+          >
+            <i data-lucide="file-text"></i> Changelog anzeigen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Auto Update Modal -->
+    <div id="app-update-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card"
+        style="
+          width: 500px;
+          padding: 25px;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+          border-radius: 12px;
+          background: #0c2b53;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+        "
+      >
+        <div
+          class="modal-header"
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            margin-bottom: 5px;
+          "
+        >
+          <h2
+            style="
+              margin: 0;
+              color: var(--accent);
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              font-size: 20px;
+            "
+          >
+            <i data-lucide="download"></i>
+            <span>Software-Update</span>
+          </h2>
+          <button
+            id="app-update-modal-close"
+            class="btn-icon-only"
+            title="Schließen"
+            aria-label="Schließen"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <!-- Info / Changelog / State -->
+        <div id="app-update-status-section">
+          <p style="margin: 0 0 10px 0; font-size: 14px">
+            Ein neues Update auf Version
+            <strong id="app-update-modal-new-version">v0.0.0</strong> ist verfügbar.
+          </p>
+          <div
+            id="app-update-changelog-container"
+            style="
+              background: rgba(0, 0, 0, 0.3);
+              border-radius: 6px;
+              padding: 12px;
+              max-height: 150px;
+              overflow-y: auto;
+              font-size: 12px;
+              line-height: 1.5;
+              color: var(--text-secondary);
+              margin-bottom: 15px;
+              border: 1px solid rgba(255, 255, 255, 0.05);
+            "
+          >
+            <div id="app-update-changelog-text">Changelog wird geladen...</div>
+          </div>
+          <button id="btn-start-app-download" class="btn btn-accent btn-full">
+            Jetzt herunterladen und installieren
+          </button>
+        </div>
+
+        <!-- Download Progress Section (hidden by default) -->
+        <div
+          id="app-update-progress-section"
+          class="hidden"
+          style="display: flex; flex-direction: column; gap: 10px"
+        >
+          <p id="app-update-progress-text" style="margin: 0; font-size: 13px">Herunterladen...</p>
+          <div
+            class="progress-bar-container"
+            style="
+              height: 10px;
+              background: rgba(255, 255, 255, 0.1);
+              border-radius: 5px;
+              overflow: hidden;
+              width: 100%;
+            "
+          >
+            <div
+              id="app-update-progress-bar"
+              style="
+                width: 0%;
+                height: 100%;
+                background: var(--accent);
+                transition: width 0.1s ease;
+                border-radius: 5px;
+              "
+            ></div>
+          </div>
+          <p
+            id="app-update-progress-speed"
+            style="margin: 0; font-size: 11px; color: var(--text-secondary); text-align: right"
+          >
+            0% (0 MB / 0 MB)
+          </p>
+        </div>
+
+        <!-- Post-download choice section (hidden by default) -->
+        <div
+          id="app-update-choice-section"
+          class="hidden"
+          style="display: flex; flex-direction: column; gap: 15px"
+        >
+          <p
+            style="
+              margin: 0;
+              font-size: 14px;
+              color: var(--success);
+              font-weight: 600;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+            "
+          >
+            <i data-lucide="check-circle"></i> Download erfolgreich abgeschlossen!
+          </p>
+          <p style="margin: 0; font-size: 13px">Wie möchten Sie fortfahren?</p>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <button
+              id="btn-app-update-choice-a"
+              class="btn btn-accent btn-full"
+              style="text-align: left; justify-content: flex-start; padding: 12px 16px"
+            >
+              <div>
+                <strong style="display: block"
+                  >Neue Version starten & alte löschen (Empfohlen)</strong
+                >
+                <span style="font-size: 11px; opacity: 0.8; font-weight: normal"
+                  >Schließt dieses Fenster, startet die neue Exe und bereinigt die alte Datei.</span
+                >
+              </div>
+            </button>
+            <button
+              id="btn-app-update-choice-b"
+              class="btn btn-secondary btn-full"
+              style="
+                text-align: left;
+                justify-content: flex-start;
+                padding: 12px 16px;
+                margin-top: 5px;
+              "
+            >
+              <div>
+                <strong style="display: block">Beide Versionen geöffnet lassen</strong>
+                <span style="font-size: 11px; opacity: 0.8; font-weight: normal"
+                  >Startet die neue Version in einem neuen Fenster. Diese Instanz bleibt
+                  geöffnet.</span
+                >
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Software Context Menu -->
+    <div id="software-context-menu" class="context-menu hidden">
+      <button id="soft-ctx-uninstall" class="context-menu-item">
+        <i data-lucide="trash-2"></i>
+        <span>Deinstallieren</span>
+      </button>
+      <div class="context-menu-separator"></div>
+      <button id="soft-ctx-copy-name" class="context-menu-item">
+        <i data-lucide="copy"></i>
+        <span>Name kopieren</span>
+      </button>
+    </div>
+
+    <!-- Shortcuts Configuration Modal -->
+    <div id="shortcuts-config-modal" class="modal-overlay hidden">
+      <div
+        class="modal-card card"
+        style="
+          max-width: 500px;
+          width: 90%;
+          padding: 25px;
+          display: flex;
+          flex-direction: column;
+          gap: 15px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+          "
+        >
+          <h3 style="margin: 0; font-size: 18px; color: var(--accent)">
+            ⚡ Shortcuts Konfiguration
+          </h3>
+          <button
+            id="shortcuts-modal-close"
+            class="btn btn-secondary btn-small"
+            style="padding: 4px 8px"
+          >
+            ✕
+          </button>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: var(--text-secondary)">
+          Wähle die Tools aus, die als Schnellzugriff im Widget Hub angezeigt werden sollen:
+        </p>
+        <div
+          id="shortcuts-config-list"
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+          "
+        >
+          <!-- Dynamically populated checkboxes -->
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+          "
+        >
+          <button id="shortcuts-btn-cancel" class="btn btn-secondary">Abbrechen</button>
+          <button id="shortcuts-btn-save" class="btn btn-accent">Speichern</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "UI_REFRESH_RATE": 3000,
+  "HEAVY_INFO_REFRESH_RATE": 60,
+  "SCROLL_SPEED": 4,
+  "UI_SCALE": 100,
+  "widget_hub_enabled": true
+}

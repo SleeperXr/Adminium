@@ -1,0 +1,230 @@
+
+            <!-- ====== DASHBOARD VARIANTE A: "Glanceable Health" ====== -->
+
+            <!-- Health Banner (immer oben, immer sichtbar) -->
+            <div
+              id="dashboard-health-banner"
+              class="card health-banner clickable-card"
+              data-target-tab="system"
+              role="button"
+              tabindex="0"
+            >
+              <div class="health-left">
+                <div id="dashboard-health-icon" class="health-icon">🛡️</div>
+                <div class="health-text">
+                  <h2 id="dashboard-health-title">SYSTEM STATUS: SICHER</h2>
+                  <p id="dashboard-health-desc">
+                    Alle Sicherheitsüberprüfungen sind im grünen Bereich. Keine sofortige Aktion
+                    erforderlich.
+                  </p>
+                </div>
+              </div>
+              <div class="health-right">
+                <span id="dashboard-uptime-badge" class="uptime-badge">Uptime: --</span>
+                <span class="health-go-arrow" aria-label="Zum System-Tab">›</span>
+              </div>
+            </div>
+
+            <!-- Live-Stats: eine Zeile mit den 3 wichtigsten Werten -->
+            <div class="dashboard-stats-row">
+              <!-- CPU -->
+              <div
+                class="card dashboard-stat-card"
+                data-target-tab="system"
+                role="button"
+                tabindex="0"
+              >
+                <div class="stat-card-label">CPU</div>
+                <div class="stat-card-value">
+                  <span id="db-cpu-usage-val">0</span><span class="stat-card-unit">%</span>
+                </div>
+                <div class="stat-card-bar">
+                  <div id="db-cpu-progress-fill" class="stat-card-bar-fill" style="width: 0%"></div>
+                </div>
+                <div class="stat-card-hint">Klicken für Details ›</div>
+              </div>
+
+              <!-- RAM -->
+              <div
+                class="card dashboard-stat-card"
+                data-target-tab="system"
+                role="button"
+                tabindex="0"
+              >
+                <div class="stat-card-label">RAM</div>
+                <div class="stat-card-value">
+                  <span id="db-ram-usage-val">0</span><span class="stat-card-unit">%</span>
+                </div>
+                <div class="stat-card-bar">
+                  <div
+                    id="db-ram-progress-fill"
+                    class="stat-card-bar-fill"
+                    style="width: 0%; background-color: #9b59b6"
+                  ></div>
+                </div>
+                <div class="stat-card-hint">Klicken für Details ›</div>
+              </div>
+
+              <!-- Disk C: (Hauptlaufwerk) -->
+              <div
+                class="card dashboard-stat-card"
+                data-target-tab="disk_analyzer"
+                id="db-disk-card"
+                role="button"
+                tabindex="0"
+              >
+                <div class="stat-card-label">Speicher C:</div>
+                <div class="stat-card-value" id="db-disk-c-val">
+                  --<span class="stat-card-unit">%</span>
+                </div>
+                <div class="stat-card-bar">
+                  <div
+                    id="db-disk-c-bar"
+                    class="stat-card-bar-fill"
+                    style="width: 0%; background-color: var(--success)"
+                  ></div>
+                </div>
+                <div class="stat-card-hint">Klicken für Analyse ›</div>
+                <!-- Hover-Popover mit allen Platten -->
+                <div id="db-disk-hover-popover" class="disk-hover-popover">
+                  <div class="disk-hover-header">Alle Laufwerke</div>
+                  <div id="db-disk-hover-list" class="disk-hover-list">
+                    <!-- Dynamisch befüllt -->
+                  </div>
+                  <div class="disk-hover-hint">Klicken für Speicher-Analyse ›</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick-Action Bar: Netzwerk (mit IP-Profil), Sicherheit, Toolbox, Backup -->
+            <div class="dashboard-actions-grid">
+              <!-- Netzwerk-Karte (klickbar, enthält IP-Profil) -->
+              <div
+                class="card dashboard-action-card clickable-card"
+                data-target-tab="network"
+                role="button"
+                tabindex="0"
+              >
+                <div class="action-card-header">
+                  <i data-lucide="globe"></i>
+                  <h2>Netzwerk</h2>
+                </div>
+                <div class="action-card-body">
+                  <div class="action-wan-box">
+                    <span class="wan-label">ÖFFENTLICHE IP (WAN)</span>
+                    <div class="wan-ip-row">
+                      <span id="db-public-ip-val" class="wan-ip-val">LADE...</span>
+                      <button id="db-btn-copy-ip" class="copy-btn" title="IP-Adresse kopieren" aria-label="IP-Adresse kopieren">
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="action-stats">
+                    <div class="action-stat">
+                      <span class="action-stat-label">LOKALE IP</span>
+                      <span id="db-local-ip-val" class="action-stat-val">--</span>
+                    </div>
+                    <div class="action-stat">
+                      <span class="action-stat-label">GATEWAY</span>
+                      <span id="db-gateway-val" class="action-stat-val">--</span>
+                    </div>
+                    <div class="action-stat">
+                      <span class="action-stat-label">DNS</span>
+                      <span id="db-dns-val" class="action-stat-val">--</span>
+                    </div>
+                  </div>
+                  <!-- IP Profile Quick Access (innerhalb der Netzwerk-Karte) -->
+                  <div class="action-profile-section">
+                    <button id="db-btn-widget-hub" class="btn btn-small btn-orange">
+                      <i data-lucide="layout-grid"></i> Widget Menü öffnen
+                    </button>
+                    <button id="db-btn-profile-manager" class="btn btn-small btn-accent w-full">
+                      <i data-lucide="sliders"></i> IP Profile Manager öffnen
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sicherheit-Karte (klickbar zum System-Tab) -->
+              <div
+                class="card dashboard-action-card clickable-card"
+                data-target-tab="system"
+                role="button"
+                tabindex="0"
+              >
+                <div class="action-card-header">
+                  <i data-lucide="shield"></i>
+                  <h2>Sicherheit</h2>
+                </div>
+                <div class="action-card-body">
+                  <div class="action-stat">
+                    <span class="action-stat-label">Antivirus</span>
+                    <span id="db-sec-av" class="status-badge info">PRÜFE...</span>
+                  </div>
+                  <div class="action-stat">
+                    <span class="action-stat-label">Firewall</span>
+                    <span id="db-sec-fw" class="status-badge info">PRÜFE...</span>
+                  </div>
+                  <div class="action-stat">
+                    <span class="action-stat-label">BitLocker</span>
+                    <span id="db-sec-bl" class="status-badge info">PRÜFE...</span>
+                  </div>
+                  <div class="action-stat">
+                    <span class="action-stat-label">TPM-Chip</span>
+                    <span id="db-sec-tpm" class="status-badge info">PRÜFE...</span>
+                  </div>
+                  <div class="action-stat">
+                    <span class="action-stat-label">Secure Boot</span>
+                    <span id="db-sec-sb" class="status-badge info">PRÜFE...</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toolbox (Terminal, Maintenance, Speicher) -->
+              <div class="card dashboard-action-card" id="db-card-toolbox">
+                <div class="action-card-header">
+                  <i data-lucide="wrench"></i>
+                  <h2>Toolbox</h2>
+                </div>
+                <div class="action-card-body" style="padding: 10px 0">
+                  <div class="toolbox-list">
+                    <div class="toolbox-list-item admin-action" id="db-tile-terminal">
+                      <div class="item-left">
+                        <i data-lucide="terminal"></i>
+                        <span class="item-title">Admin Console</span>
+                      </div>
+                      <span class="item-action-badge admin-badge">Öffnen</span>
+                    </div>
+                    <div class="toolbox-list-item" id="db-tile-maintenance">
+                      <div class="item-left">
+                        <i data-lucide="wrench"></i>
+                        <span class="item-title">Wartung & Optimierung</span>
+                      </div>
+                      <span class="item-action-badge">Starten</span>
+                    </div>
+                    <div class="toolbox-list-item" id="db-tile-storage">
+                      <div class="item-left">
+                        <i data-lucide="hard-drive"></i>
+                        <span class="item-title">Speicher-Analyse</span>
+                      </div>
+                      <span class="item-action-badge">Analysieren</span>
+                    </div>
+                    <div class="toolbox-list-item" id="db-tile-secureboot">
+                      <div class="item-left">
+                        <i data-lucide="lock"></i>
+                        <span class="item-title">UEFI Zertifikate</span>
+                      </div>
+                      <span class="item-action-badge">Verwalten</span>
+                    </div>
+                    <div class="toolbox-list-item" id="db-tile-speedtest">
+                      <div class="item-left">
+                        <i data-lucide="gauge"></i>
+                        <span class="item-title">Iperf Speedtest</span>
+                      </div>
+                      <span class="item-action-badge">Messen</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          

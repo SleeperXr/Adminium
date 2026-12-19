@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -e
+
+echo "Running pre-commit checks..."
+
+# Format-Check Rust
+(cd src-tauri && cargo fmt --all -- --check) || {
+  echo "❌ Rust formatting failed. Run 'cargo fmt' first."
+  exit 1
+}
+
+# Prettier Check Frontend (all of src/, index.html and its test)
+npm run --silent format:check || {
+  echo "❌ Prettier formatting check failed. Run 'npm run format' first."
+  exit 1
+}
+
+# ESLint Check Frontend (all of src/, not only main.ts)
+npm run --silent lint || {
+  echo "❌ ESLint check failed."
+  exit 1
+}
+
+# TypeScript type check
+npm run --silent typecheck || {
+  echo "❌ TypeScript type check failed."
+  exit 1
+}
+
+echo "✓ Pre-commit checks passed."
