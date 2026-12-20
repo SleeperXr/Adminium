@@ -1,7 +1,7 @@
 //! # UEFI Secure Boot & BitLocker Management Module
 //!
 //! Queries and manages Windows UEFI Secure Boot variables (PK, KEK, DB, DBX revocation database),
-//! BlackLotus mitigation status, and retrieves BitLocker recovery keys via Win32 WMI/PowerShell.
+//! the 2011 -> 2023 CA rollover and BlackLotus mitigation status, and retrieves BitLocker recovery keys via Win32 WMI/PowerShell.
 
 pub mod bitlocker;
 pub mod certificates;
@@ -60,6 +60,7 @@ pub mod tests {
             is_expired: false,
             is_2023: true,
             is_microsoft: true,
+            kind: "other".to_string(),
         };
 
         let json = serde_json::to_string(&entry).unwrap();

@@ -9,6 +9,7 @@ import {
   renderDbCard,
   renderDbxCard,
   renderRegistryCard,
+  renderFindings,
   SecureBootInfo,
 } from "./renderers";
 
@@ -17,17 +18,28 @@ function refreshIcons(): void {
 }
 
 export function resolveStatusDescription(info: SecureBootInfo): string {
-  if (info.overall_status === "OK") {
-    return "Alle UEFI 2023 Zertifikate (KEK/DB) sind installiert und auf dem neuesten Stand.";
+  switch (info.overall_status) {
+    case "OK":
+      return "KEK und db haben die 2023-Zertifikate, Windows startet mit dem 2023-signierten Boot Manager.";
+    case "Keine Adminrechte":
+      return "Die UEFI-Variablen lassen sich nur mit Administratorrechten lesen.";
+    case "Unsicherer Platform Key":
+      return "Der Platform Key ist ein bekannter Test-Key. Secure Boot schützt so nicht, UEFI-Update des Herstellers nötig.";
+    case "Update-Fehler":
+      return "Windows konnte die 2023-Zertifikate nicht anwenden. Details unten im Registry-Status.";
+    case "Update läuft":
+      return "Windows wendet die 2023-Zertifikate gerade schrittweise an. Ggf. neu starten und später erneut prüfen.";
   }
   if (!info.secure_boot_enabled) {
     return "Secure Boot ist im BIOS/UEFI deaktiviert.";
   }
-  return "System verwendet noch ältere 2011 Zertifikate. Update auf 2023 empfohlen.";
+  return "System verwendet noch die 2011 Zertifikate, die seit 2026 ablaufen. Update auf 2023 erforderlich.";
 }
 
 export function resolveStatusIcon(info: SecureBootInfo): string {
   if (info.overall_status === "OK") return "✅";
+  if (info.overall_status === "Unsicherer Platform Key" || info.overall_status === "Update-Fehler")
+    return "❌";
   if (info.secure_boot_enabled) return "⚠️";
   return "❌";
 }
@@ -76,8 +88,9 @@ export function renderAllCertCards(info: SecureBootInfo): void {
 
   renderKekCard(kekBody, info.kek || []);
   renderDbCard(dbBody, info.db || []);
-  renderDbxCard(dbxBody, info.dbx_entry_count || 0);
+  renderDbxCard(dbxBody, info.dbx_entry_count || 0, info.pca2011_revoked);
   renderRegistryCard(regBody, info);
+  renderFindings(document.getElementById("secureboot-findings"), info.findings);
 }
 
 async function fetchAndRenderSecureBoot(): Promise<void> {

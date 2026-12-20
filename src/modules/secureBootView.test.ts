@@ -7,6 +7,8 @@ import {
   renderDbxCard,
   renderRegistryCard,
   renderBitLockerKeys,
+  renderFindings,
+  decodeAvailableUpdates,
 } from "./secureBoot/renderers";
 import { initializeSecureBootView, loadSecureBootStatus } from "./secureBootView";
 
@@ -76,10 +78,17 @@ describe("secureBootView & renderers", () => {
           subject: "Microsoft Windows Production PCA 2011",
           valid_until: "2026-10-19",
           is_2023: false,
+          is_expired: true,
+          kind: "windows_production_pca_2011",
         },
+        { subject: "CN=<b>OEM</b> CA", is_2023: false, kind: "other" },
       ]);
       expect(el?.innerHTML).toContain("Microsoft Windows Production PCA 2011");
-      expect(el?.innerHTML).toContain("Standard Cert");
+      expect(el?.innerHTML).toContain("2011 Cert");
+      expect(el?.innerHTML).toContain("abgelaufen");
+      expect(el?.innerHTML).toContain("Hersteller / Andere");
+      // Firmware-provided subjects are escaped, never parsed as HTML.
+      expect(el?.innerHTML).toContain("&lt;b&gt;OEM&lt;/b&gt;");
     });
   });
 
@@ -89,6 +98,12 @@ describe("secureBootView & renderers", () => {
       renderDbxCard(el, 452);
       expect(el?.innerHTML).toContain("452");
       expect(el?.innerHTML).toContain("Gesperrte Bootloader-Einträge in DBX");
+    });
+
+    it("shows whether PCA 2011 is revoked", () => {
+      const el = document.getElementById("sb-dbx-body");
+      renderDbxCard(el, 431, true);
+      expect(el?.innerHTML).toContain("PCA 2011 gesperrt");
     });
   });
 
@@ -104,6 +119,41 @@ describe("secureBootView & renderers", () => {
       expect(el?.innerHTML).toContain("0x40");
       expect(el?.innerHTML).toContain("2023 KEK:</b> Vorhanden");
       expect(el?.innerHTML).toContain("2023 DB:</b> Fehlt");
+      expect(el?.innerHTML).toContain("Windows UEFI CA 2023 → db");
+    });
+
+    it("shows servicing error, boot manager state and decoded deployment bits", () => {
+      const el = document.getElementById("sb-registry-body");
+      renderRegistryCard(el, {
+        available_updates: 0x5944,
+        uefi_ca_2023_status: "InProgress",
+        uefi_ca_2023_error: 0x80070057,
+        uefi_ca_2023_error_event: 1795,
+        windows_uefi_ca_2023_capable: 1,
+        has_2011_uefi_ca: true,
+        has_2023_uefi_db: false,
+      });
+      expect(el?.innerHTML).toContain("0x5944");
+      expect(el?.innerHTML).toContain("KEK 2K CA 2023");
+      expect(el?.innerHTML).toContain("0x80070057");
+      expect(el?.innerHTML).toContain("alter Boot Manager");
+      expect(el?.innerHTML).toContain("Microsoft UEFI CA 2023:</b> Fehlt");
+    });
+  });
+
+  describe("decodeAvailableUpdates & renderFindings", () => {
+    it("decodes only documented bits", () => {
+      expect(decodeAvailableUpdates(0x82)).toEqual(["DBX-Update", "PCA 2011 → dbx (Sperre)"]);
+      expect(decodeAvailableUpdates(0x10)).toEqual([]);
+    });
+
+    it("renders findings escaped and hides the card when empty", () => {
+      const el = document.createElement("div");
+      renderFindings(el, ["KEK <fehlt>"]);
+      expect(el.innerHTML).toContain("KEK &lt;fehlt&gt;");
+      expect(el.classList.contains("hidden")).toBe(false);
+      renderFindings(el, []);
+      expect(el.classList.contains("hidden")).toBe(true);
     });
   });
 
@@ -174,7 +224,7 @@ describe("secureBootView & renderers", () => {
         has_2023_kek: true,
         has_2023_db: true,
       };
-      expect(resolveStatusDescription(okInfo)).toContain("Alle UEFI 2023 Zertifikate");
+      expect(resolveStatusDescription(okInfo)).toContain("2023-signierten Boot Manager");
       expect(resolveStatusIcon(okInfo)).toBe("✅");
 
       const disabledInfo = {
@@ -189,13 +239,17 @@ describe("secureBootView & renderers", () => {
 
       const warnInfo = {
         secure_boot_enabled: true,
-        overall_status: "Update Required",
+        overall_status: "Update erforderlich",
         available_updates: 1,
         has_2023_kek: false,
         has_2023_db: false,
       };
       expect(resolveStatusDescription(warnInfo)).toContain("2011 Zertifikate");
       expect(resolveStatusIcon(warnInfo)).toBe("⚠️");
+
+      const pkInfo = { secure_boot_enabled: true, overall_status: "Unsicherer Platform Key" };
+      expect(resolveStatusDescription(pkInfo)).toContain("Test-Key");
+      expect(resolveStatusIcon(pkInfo)).toBe("❌");
     });
   });
 });

@@ -84,6 +84,9 @@
                 </div>
               </div>
 
+              <!-- Findings explaining the overall status -->
+              <div id="secureboot-findings" class="card hidden" style="padding:12px 16px;font-size:13px;"></div>
+
               <!-- Certificate Cards Grid -->
               <div class="secureboot-cert-grid">
                 <!-- KEK Card -->
@@ -161,8 +164,9 @@
                     <div class="sb-action-info">
                       <strong>2023 Zertifikate manuell anwenden</strong>
                       <p>
-                        Setzt den Registry-Bit für Windows UEFI CA 2023 und startet den Update-Task.
-                        Neustart erforderlich.
+                        Fordert den kompletten Wechsel nach Microsoft-Vorgabe an (AvailableUpdates
+                        0x5944: KEK, db-Zertifikate, Boot Manager). Windows arbeitet die Schritte
+                        nacheinander ab, ggf. mit mehreren Neustarts. BitLocker-Schlüssel vorher sichern.
                       </p>
                     </div>
                     <button id="secureboot-btn-apply-2023" class="btn btn-accent">
@@ -175,8 +179,8 @@
                     <div class="sb-action-info">
                       <strong>DBX-Updates erneut anwenden</strong>
                       <p>
-                        Stellt sicher dass alle DBX-Sperrlisten aktuell sind. Nützlich wenn Secure
-                        Boot Variablen zurückgesetzt wurden.
+                        Fordert die aktuelle DBX-Sperrliste an (AvailableUpdates 0x2). Nützlich wenn
+                        Secure-Boot-Variablen zurückgesetzt wurden.
                       </p>
                     </div>
                     <button id="secureboot-btn-apply-dbx" class="btn btn-secondary">
@@ -189,7 +193,8 @@
                     <div class="sb-action-info">
                       <strong>ESP auf gesperrte EFI-Dateien scannen</strong>
                       <p>
-                        Lädt aktuelle Microsoft DBX-Liste und scannt den EFI System Partition.
+                        Lädt die aktuelle Microsoft-DBX-Liste, prüft alle EFI-Dateien der
+                        EFI-Systempartition und zeigt, womit der Boot Manager signiert ist.
                         Internetzugang erforderlich.
                       </p>
                     </div>
@@ -236,7 +241,13 @@
                   <div class="sb-expert-warning">
                     <strong>⚠️ Was passiert bei DBX Revocations?</strong>
                     <ul>
-                      <li>Windows Production PCA 2011 wird zur Sperrliste (DBX) hinzugefügt</li>
+                      <li>
+                        Nur möglich, wenn Windows schon mit dem 2023-signierten Boot Manager startet
+                      </li>
+                      <li>
+                        Schritt 1: Windows Production PCA 2011 wird zur Sperrliste (DBX) hinzugefügt.
+                        Schritt 2 (erneut ausführen): SVN-Update in der Firmware
+                      </li>
                       <li>
                         Alte Boot Manager / Boot Loader die mit diesem Zertifikat signiert sind,
                         <strong>starten danach nicht mehr</strong>
