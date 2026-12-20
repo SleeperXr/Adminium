@@ -12,3 +12,4 @@
 - **Netzwerkadapter im Netzwerk-Tab:** Adapter aktivieren, deaktivieren, umbenennen, MAC kopieren und die Energieverwaltung schalten.
 - **Internet-Adapter zuerst:** Dashboard, System-Übersicht und Statusleiste zeigen IP, Gateway und DNS des Adapters mit der Standardroute (niedrigste Metrik). APIPA-Adressen (169.254.x.x) zählen nicht.
 - **Supportende im Update-Risikobericht** kennt Windows 11 26H2 (Build 26300) und die Enterprise/Education-Laufzeiten; unbekannte neuere Builds erhalten keine falsche Warnung mehr.
+- **Befehlsliste im UniFi-Tab:** über 40 UniFi-Befehle mit Erklärung, nach Kategorien gruppiert und durchsuchbar, passend zum Modell des gewählten Geräts (Access Points, Switches, Bridges, USG/UXG, UniFi-OS-Konsolen, Protect-Kameras). „Übernehmen“ trägt den Befehl ein, „Ausführen“ schickt ihn sofort; Neustart, Werksreset, Firmware-Update und PoE-Neustart fragen vorher nach.

@@ -1,5 +1,5 @@
 /**
- * @file unifiView.ts - UniFi tab: find devices, SSH console, set-inform
+ * @file unifiView.ts - UniFi tab: find devices, SSH console, set-inform, command list
  *
  * One login form on top serves every device in the list. The password lives
  * in its input only: it is read at the moment of a click, handed to the
@@ -13,9 +13,25 @@ import type { SshOutput } from "../bindings/SshOutput";
 import type { UnifiDevice } from "../bindings/UnifiDevice";
 import { renderDeviceRows, renderEmptyRow } from "./unifi/deviceTable";
 import { deviceLabel, filterDevices, searchSummary } from "./unifi/format";
+import {
+  commandsFor,
+  controllerHost,
+  COMMANDS,
+  detectFamily,
+  familyInfo,
+  fillCommand,
+  filterCommands,
+  isFamily,
+  modelFromInfo,
+  openPlaceholder,
+  type UnifiCommand,
+  type UnifiFamily,
+} from "./unifi/commandCatalog";
+import { renderCommandGroups, renderFamilyOptions } from "./unifi/commandList";
 
 export * from "./unifi/format";
 export * from "./unifi/deviceTable";
+export * from "./unifi/commandCatalog";
 
 type StatusTone = "info" | "busy" | "error" | "success";
 type CredentialField = "unifi-ssh-user" | "unifi-ssh-pass" | "unifi-controller";
@@ -31,6 +47,8 @@ let hasSearched = false;
 let searching = false;
 let selectedMac: string | null = null;
 const busyMacs = new Set<string>();
+/** Family picked by hand for the command list; null follows the selected device. */
+let chosenFamily: UnifiFamily | null = null;
 
 function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -96,9 +114,40 @@ function renderConsoleHeader(): void {
   if (runButton) runButton.disabled = !device || busyMacs.has(device.mac);
 }
 
+function currentFamily(): UnifiFamily {
+  if (chosenFamily) return chosenFamily;
+  const device = selectedDevice();
+  return device ? detectFamily(device.model) : "unknown";
+}
+
+function renderCommandList(): void {
+  const list = byId("unifi-command-list");
+  if (!list) return;
+  const family = currentFamily();
+
+  const select = byId<HTMLSelectElement>("unifi-command-family");
+  if (select) {
+    if (select.options.length === 0) select.innerHTML = renderFamilyOptions(family);
+    select.value = family;
+  }
+  const hint = byId("unifi-family-hint");
+  if (hint) hint.textContent = familyInfo(family).hint;
+
+  const device = selectedDevice();
+  const title = byId("unifi-commands-title");
+  if (title)
+    title.textContent = device ? `UniFi-Befehle – ${deviceLabel(device)}` : "UniFi-Befehle";
+
+  const canRun = Boolean(device) && !busyMacs.has(device?.mac ?? "");
+  const commands = filterCommands(commandsFor(family), inputValue("unifi-command-filter"));
+  // Catalog text is escaped inside renderCommandGroups.
+  list.innerHTML = renderCommandGroups(commands, canRun);
+}
+
 function render(): void {
   renderTable();
   renderConsoleHeader();
+  renderCommandList();
 }
 
 function logLine(parent: HTMLElement, className: string, text: string): void {
@@ -119,6 +168,16 @@ function appendLogEntry(device: UnifiDevice, build: (entry: HTMLElement) => void
   build(entry);
   output.appendChild(entry);
   output.scrollTop = output.scrollHeight;
+}
+
+/**
+ * A device found only through ARP has no model. The output of `info` names
+ * it, which picks the matching command list.
+ */
+function learnModel(device: UnifiDevice, result: SshOutput): void {
+  if (device.model) return;
+  const model = modelFromInfo(result.stdout);
+  if (model) device.model = model;
 }
 
 function logOutput(device: UnifiDevice, result: SshOutput): void {
@@ -268,6 +327,21 @@ async function sendSetInform(device: UnifiDevice): Promise<void> {
   });
 }
 
+/** Selects the first `<placeholder>` in the command field and says so. */
+function blockOnPlaceholder(command: string): boolean {
+  const placeholder = openPlaceholder(command);
+  if (!placeholder) return false;
+  const commandInput = byId<HTMLInputElement>("unifi-command");
+  if (commandInput) {
+    commandInput.value = command;
+    const start = command.indexOf(placeholder);
+    commandInput.focus();
+    commandInput.setSelectionRange(start, start + placeholder.length);
+  }
+  setStatus(`Erst ${placeholder} im Befehl ersetzen.`, "error");
+  return true;
+}
+
 async function runConsoleCommand(): Promise<void> {
   const device = selectedDevice();
   if (!device) return;
@@ -279,6 +353,7 @@ async function runConsoleCommand(): Promise<void> {
     commandInput?.focus();
     return;
   }
+  if (blockOnPlaceholder(command)) return;
   const login = readLogin();
   if (!login) return;
 
@@ -290,6 +365,7 @@ async function runConsoleCommand(): Promise<void> {
         ...login,
         command,
       });
+      learnModel(device, result);
       logOutput(device, result);
       if (commandInput) commandInput.value = "";
       setStatus("Befehl ausgeführt.");
@@ -317,6 +393,7 @@ async function openTerminal(device: UnifiDevice): Promise<void> {
 }
 
 function openConsole(device: UnifiDevice): void {
+  if (selectedMac !== device.mac) chosenFamily = null;
   selectedMac = device.mac;
   render();
   byId<HTMLInputElement>("unifi-command")?.focus();
@@ -341,6 +418,65 @@ function handleTableClick(event: Event): void {
   }
 }
 
+/** Fills `{controller}` and `{inform}` from the controller field. */
+async function resolveCommand(command: UnifiCommand): Promise<string> {
+  const controller = inputValue("unifi-controller").trim();
+  let inform: string | null = null;
+  if (command.command.includes("{inform}") && controller) {
+    try {
+      inform = await invoke<string>("unifi_inform_url", { controller });
+    } catch {
+      inform = null;
+    }
+  }
+  return fillCommand(command.command, { controller: controllerHost(controller), inform });
+}
+
+async function insertCommand(command: UnifiCommand): Promise<void> {
+  const text = await resolveCommand(command);
+  const commandInput = byId<HTMLInputElement>("unifi-command");
+  if (!commandInput) return;
+  commandInput.value = text;
+  commandInput.focus();
+  const placeholder = openPlaceholder(text);
+  if (placeholder) {
+    const start = text.indexOf(placeholder);
+    commandInput.setSelectionRange(start, start + placeholder.length);
+    setStatus(`${placeholder} ersetzen, dann ausführen.`);
+  } else if (!selectedDevice()) {
+    setStatus("Befehl übernommen. Gerät mit „SSH“ wählen, dann ausführen.");
+  }
+}
+
+async function runCatalogCommand(command: UnifiCommand): Promise<void> {
+  const device = selectedDevice();
+  if (!device) return;
+  if (command.special === "set-inform") {
+    await sendSetInform(device);
+    return;
+  }
+  const text = await resolveCommand(command);
+  if (blockOnPlaceholder(text)) return;
+  if (command.danger) {
+    const confirmed = confirm(
+      `„${command.title}“ auf ${deviceLabel(device)} ausführen?\n\n$ ${text}\n\n${command.danger}`
+    );
+    if (!confirmed) return;
+  }
+  const commandInput = byId<HTMLInputElement>("unifi-command");
+  if (commandInput) commandInput.value = text;
+  await runConsoleCommand();
+}
+
+function handleCommandClick(event: Event): void {
+  const trigger = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-unifi-cmd]");
+  if (!trigger) return;
+  const command = COMMANDS.find((c) => c.id === trigger.getAttribute("data-unifi-cmd-id"));
+  if (!command) return;
+  if (trigger.getAttribute("data-unifi-cmd") === "run") void runCatalogCommand(command);
+  else void insertCommand(command);
+}
+
 function bindControls(): void {
   byId("unifi-search-btn")?.addEventListener("click", () => void searchDevices());
   byId("unifi-target")?.addEventListener("keydown", (event) => {
@@ -353,6 +489,13 @@ function bindControls(): void {
   byId("unifi-run-btn")?.addEventListener("click", () => void runConsoleCommand());
   byId("unifi-command")?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") void runConsoleCommand();
+  });
+  byId("unifi-command-list")?.addEventListener("click", handleCommandClick);
+  byId("unifi-command-filter")?.addEventListener("input", renderCommandList);
+  byId("unifi-command-family")?.addEventListener("change", (event) => {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isFamily(value)) chosenFamily = value;
+    renderCommandList();
   });
   byId("unifi-console-clear")?.addEventListener("click", () => {
     byId("unifi-console-output")?.replaceChildren();
@@ -380,5 +523,6 @@ export function resetUnifiViewForTests(): void {
   hasSearched = false;
   searching = false;
   selectedMac = null;
+  chosenFamily = null;
   busyMacs.clear();
 }

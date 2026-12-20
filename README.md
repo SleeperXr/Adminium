@@ -141,6 +141,7 @@ Eigener Bereich zum Umschalten eines Netzwerkadapters zwischen DHCP und statisch
 - **Geräte suchen:** fragt UDP-Port 10001 in allen lokalen Netzen ab (oder in einem eingetragenen Bereich wie `192.168.20.0/24`) und nimmt Geräte mit Ubiquiti-MAC aus der ARP-Tabelle dazu. Adoptierte Switches und Access Points antworten auf die Abfrage oft nicht und erscheinen dann als „Nur per MAC“ mit dem Namen aus dem DNS.
 - **SSH:** Konsole im Tool mit Benutzer und Passwort aus dem Formular; das Passwort wird nicht gespeichert. Der Terminal-Knopf öffnet ein Windows-Terminal, dort fragt `ssh.exe` das Passwort ab.
 - **Set-Inform:** schickt die Inform-URL des Controllers (z. B. `unifi.firma.local`, Port 8080) nach Rückfrage an das Gerät. Switches ohne SSH wie der USW Flex Mini bekommen die Anfrage über TLS auf Port 22, wie vom Controller selbst; dafür ist kein Passwort nötig. Danach das Gerät im Controller adoptieren.
+- **Befehlsliste:** über 40 UniFi-Befehle mit Erklärung, nach Kategorien gruppiert und durchsuchbar. Angeboten werden nur Befehle, die das Modell des gewählten Geräts kennt (Access Points, Switches, Bridges, USG/UXG, UniFi-OS-Konsolen, Protect-Kameras); die Gerätefamilie lässt sich auch von Hand wählen. „Übernehmen“ trägt den Befehl in die Befehlszeile ein, „Ausführen“ schickt ihn sofort. Neustart, Werksreset, Firmware-Update, PoE- und Controller-Neustart fragen vorher nach, Platzhalter wie `<port>` müssen erst ersetzt werden.
 
 ### Speedtest
 

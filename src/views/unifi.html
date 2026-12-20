@@ -88,6 +88,23 @@
   </div>
 </div>
 
+<div class="unifi-workbench">
+<div class="card unifi-commands" aria-labelledby="unifi-commands-title">
+  <div class="unifi-commands-header">
+    <span id="unifi-commands-title" class="unifi-commands-title">UniFi-Befehle</span>
+    <select id="unifi-command-family" aria-label="Gerätefamilie für die Befehlsliste"></select>
+  </div>
+  <p id="unifi-family-hint" class="unifi-family-hint"></p>
+  <input
+    type="search"
+    id="unifi-command-filter"
+    class="net-host-filter"
+    placeholder="Befehle durchsuchen: PoE, Log, Reset…"
+    aria-label="Befehle durchsuchen"
+  />
+  <div id="unifi-command-list" class="unifi-command-list"></div>
+</div>
+
 <div class="card terminal-card unifi-console">
   <div class="terminal-header">
     <span id="unifi-console-title">SSH-Konsole – kein Gerät gewählt</span>
@@ -122,4 +139,5 @@
     aria-label="Ausgabe der SSH-Konsole"
     tabindex="0"
   ></div>
+</div>
 </div>

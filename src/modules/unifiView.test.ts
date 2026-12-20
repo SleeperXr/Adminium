@@ -498,4 +498,142 @@ describe("unifiView", () => {
 
     expect(callsTo("discover_unifi_devices")).toHaveLength(1);
   });
+
+  describe("command list", () => {
+    const SILENT: UnifiDevice = {
+      mac: "78:8A:20:00:00:09",
+      ip: "192.168.1.30",
+      name: null,
+      model: null,
+      firmware: null,
+      uptime_secs: null,
+      adopted: null,
+      discovered: false,
+    };
+
+    const cmdButton = (id: string, action: "insert" | "run") =>
+      document.querySelector(
+        `[data-unifi-cmd="${action}"][data-unifi-cmd-id="${id}"]`
+      ) as HTMLButtonElement | null;
+
+    beforeEach(async () => {
+      await search([AP, SWITCH, SILENT]);
+      fill("unifi-ssh-pass", "geheim");
+    });
+
+    it("shows the basic commands, but nothing runs before a device is chosen", () => {
+      expect(el<HTMLSelectElement>("unifi-command-family").value).toBe("unknown");
+      expect(cmdButton("info", "run")?.disabled).toBe(true);
+      expect(cmdButton("port-show", "insert")).toBeNull();
+    });
+
+    it("offers the commands of the chosen device's family", () => {
+      rowButton(SWITCH.mac, "console").click();
+      expect(el<HTMLSelectElement>("unifi-command-family").value).toBe("switch");
+      expect(cmdButton("poe-show", "run")?.disabled).toBe(false);
+      expect(cmdButton("iwconfig", "run")).toBeNull();
+
+      rowButton(AP.mac, "console").click();
+      expect(el<HTMLSelectElement>("unifi-command-family").value).toBe("ap");
+      expect(cmdButton("iwconfig", "run")).not.toBeNull();
+      expect(cmdButton("poe-show", "run")).toBeNull();
+    });
+
+    it("lets the family be picked by hand and searched", () => {
+      rowButton(SILENT.mac, "console").click();
+      const select = el<HTMLSelectElement>("unifi-command-family");
+      select.value = "switch";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      expect(cmdButton("port-show", "run")).not.toBeNull();
+
+      fill("unifi-command-filter", "mac-tabelle");
+      const listed = [...document.querySelectorAll("[data-unifi-cmd='run']")].map((b) =>
+        b.getAttribute("data-unifi-cmd-id")
+      );
+      expect(listed).toEqual(["mac-show"]);
+    });
+
+    it("runs a command on the device with one click", async () => {
+      respond({ unifi_ssh_exec: () => ({ ...OUTPUT, command: "swctrl port show" }) });
+      rowButton(SWITCH.mac, "console").click();
+
+      cmdButton("port-show", "run")!.click();
+      await flush();
+
+      expect(callsTo("unifi_ssh_exec")).toEqual([
+        { ip: SWITCH.ip, username: "ubnt", password: "geheim", command: "swctrl port show" },
+      ]);
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it("fills in the controller host", async () => {
+      respond({ unifi_ssh_exec: () => OUTPUT });
+      fill("unifi-controller", "10.0.0.2:8080");
+      rowButton(AP.mac, "console").click();
+
+      cmdButton("ping-controller", "insert")!.click();
+      await flush();
+
+      expect(el<HTMLInputElement>("unifi-command").value).toBe("ping -c 4 10.0.0.2");
+      expect(callsTo("unifi_ssh_exec")).toHaveLength(0);
+    });
+
+    it("asks before a dangerous command and sends nothing when declined", async () => {
+      respond({ unifi_ssh_exec: () => OUTPUT });
+      rowButton(AP.mac, "console").click();
+      confirmSpy.mockReturnValue(false);
+
+      cmdButton("reboot", "run")!.click();
+      await flush();
+
+      expect(confirmSpy.mock.calls[0][0]).toContain("Neu starten");
+      expect(callsTo("unifi_ssh_exec")).toHaveLength(0);
+    });
+
+    it("stops at a placeholder and selects it in the command line", async () => {
+      respond({ unifi_ssh_exec: () => OUTPUT });
+      rowButton(SWITCH.mac, "console").click();
+
+      cmdButton("poe-restart", "run")!.click();
+      await flush();
+
+      const input = el<HTMLInputElement>("unifi-command");
+      expect(input.value).toBe("swctrl poe restart id <port>");
+      expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe("<port>");
+      expect(el("unifi-status").textContent).toContain("<port>");
+      expect(callsTo("unifi_ssh_exec")).toHaveLength(0);
+
+      el("unifi-run-btn").click();
+      await flush();
+      expect(callsTo("unifi_ssh_exec")).toHaveLength(0);
+    });
+
+    it("routes set-inform through the Set-Inform flow", async () => {
+      respond({
+        unifi_inform_url: () => "http://unifi.example.com:8080/inform",
+        unifi_set_inform: () => ({ ...OUTPUT, command: "set-inform" }),
+      });
+      el<HTMLInputElement>("unifi-controller").value = "unifi.example.com";
+      rowButton(AP.mac, "console").click();
+
+      cmdButton("set-inform", "run")!.click();
+      await flush();
+      await flush();
+
+      expect(callsTo("unifi_set_inform")).toHaveLength(1);
+      expect(callsTo("unifi_ssh_exec")).toHaveLength(0);
+    });
+
+    it("learns the model of a silent device from info and switches the list", async () => {
+      respond({ unifi_ssh_exec: () => ({ ...OUTPUT, stdout: "Model:       USW-Pro-24\n" }) });
+      rowButton(SILENT.mac, "console").click();
+      expect(el<HTMLSelectElement>("unifi-command-family").value).toBe("unknown");
+
+      cmdButton("info", "run")!.click();
+      await flush();
+
+      expect(el<HTMLSelectElement>("unifi-command-family").value).toBe("switch");
+      expect(document.querySelector("#unifi-table-body")?.textContent).toContain("USW-Pro-24");
+    });
+  });
 });
