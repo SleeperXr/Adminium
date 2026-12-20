@@ -18,11 +18,16 @@ Technisch ist es eine [Tauri 2](https://tauri.app)-Anwendung: ein Backend in **R
 
 **Aktuelle Version: v1.0.0** vom 19.12.2026. Alle Änderungen stehen im [CHANGELOG](CHANGELOG.md).
 
+<p align="center">
+  <img src="docs/images/screenshots/dashboard.png" alt="Dashboard mit Sicherheitsstatus, Auslastung, Netzwerk und Toolbox" width="900">
+</p>
+
 ---
 
 ## Inhalt
 
 - [Auf einen Blick](#auf-einen-blick)
+- [Screenshots](#screenshots)
 - [Für Techniker](#für-techniker)
 - [Die Bereiche im Einzelnen](#die-bereiche-im-einzelnen)
 - [IP-Profile Schritt für Schritt](#ip-profile-schritt-für-schritt)
@@ -54,6 +59,18 @@ Technisch ist es eine [Tauri 2](https://tauri.app)-Anwendung: ein Backend in **R
 | **Einstellungen**    | Autostart, Skalierung, Aktualisierungsintervalle, Widget-Hub                                                   |
 
 Dazu kommen der **Widget-Hub** (einblendbare Seitenleiste rechts) und das Symbol im **Infobereich** der Taskleiste.
+
+---
+
+## Screenshots
+
+Alle Bilder zeigen Demo-Daten.
+
+| | |
+| :---: | :---: |
+| ![System-Übersicht](docs/images/screenshots/system.png)<br>**System:** Hardware, Betriebssystem, Sicherheit | ![Live-Monitor](docs/images/screenshots/livemonitor.png)<br>**Live-Monitor:** CPU, RAM, GPU, Datenträger, Netzwerk |
+| ![Netzwerkadapter](docs/images/screenshots/network-adapters.png)<br>**Netzwerk:** Adapter verwalten | ![IP-Profile](docs/images/screenshots/ipprofile.png)<br>**IP-Profile:** DHCP und statisch mit Rückweg |
+| ![Wartung](docs/images/screenshots/maintenance.png)<br>**Wartung:** 79 erklärte Windows-Befehle | ![Software](docs/images/screenshots/software.png)<br>**Software:** installierte Programme |
 
 ---
 
