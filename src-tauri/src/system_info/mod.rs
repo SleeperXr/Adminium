@@ -130,19 +130,6 @@ pub async fn save_file_dialog(default_name: Option<String>) -> Result<String, St
 }
 
 #[tauri::command]
-pub async fn select_folder_dialog(title: Option<String>) -> Result<String, String> {
-    dialogs::select_folder_dialog(title).await
-}
-
-#[tauri::command]
-pub async fn select_file_dialog(
-    title: Option<String>,
-    filter: Option<String>,
-) -> Result<String, String> {
-    dialogs::select_file_dialog(title, filter).await
-}
-
-#[tauri::command]
 pub fn save_text_file(filepath: String, content: String) -> Result<(), String> {
     dialogs::save_text_file(filepath, content)
 }

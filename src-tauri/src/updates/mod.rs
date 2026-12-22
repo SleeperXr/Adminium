@@ -3,23 +3,15 @@
 //! Decomposed into modular sub-components:
 //! - `eol`: Date calculations and Windows OS lifecycle evaluation
 //! - `report`: HTML compliance risk report builder
-//! - `script`: Windows Update reset batch script generator
 
 pub mod eol;
 pub mod report;
-pub mod script;
 
 pub use eol::*;
 pub use report::*;
-pub use script::*;
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-
-#[tauri::command]
-pub fn get_windows_update_reset_script() -> &'static str {
-    generate_wu_reset_script()
-}
 
 #[tauri::command]
 pub async fn scan_windows_updates() -> Result<Value, String> {

@@ -649,42 +649,6 @@ pub async fn restore_ip_interface(
     ))
 }
 
-pub async fn restore_all_ip_interfaces(
-    app: Option<AppHandle>,
-    state: State<'_, NetworkState>,
-) -> Result<String, AppError> {
-    let interfaces: Vec<String> = {
-        let guard = state.original_interface_states.lock().await;
-        guard.keys().cloned().collect()
-    };
-
-    if interfaces.is_empty() {
-        return Ok("Keine geänderten Interfaces vorhanden.".to_string());
-    }
-
-    let mut restored = Vec::new();
-    let mut failed = Vec::new();
-
-    for iface in interfaces {
-        match restore_ip_interface(app.clone(), state.clone(), iface.clone()).await {
-            Ok(_) => restored.push(iface),
-            Err(e) => failed.push(format!("{}: {}", iface, e)),
-        }
-    }
-
-    if !failed.is_empty() {
-        Err(AppError::Command(format!(
-            "Teilweise fehlgeschlagen: {}",
-            failed.join("; ")
-        )))
-    } else {
-        Ok(format!(
-            "Erfolgreich wiederhergestellt: {}",
-            restored.join(", ")
-        ))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

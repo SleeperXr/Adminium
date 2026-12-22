@@ -8,11 +8,7 @@ pub use jwalk::JwalkBackend;
 pub use mft::MftBackend;
 pub use std_scan::FilesystemBackend;
 pub use types::{ScanBackend, ScanNode, TempNode};
-pub use utils::{
-    add_size_delta_to_ancestors, aggregate_sizes, deduplicate_hardlinks, get_allocated_size,
-    get_extension_from_name, get_file_index, get_link_target, group_root_files, is_ntfs_volume,
-    logical_to_allocated, FileIdBothDirInformation,
-};
+pub use utils::{aggregate_sizes, deduplicate_hardlinks, group_root_files, is_ntfs_volume};
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -122,6 +118,7 @@ impl DiskScanner {
 
 #[cfg(test)]
 mod tests {
+    use super::utils::logical_to_allocated;
     use super::*;
     use crate::disk_analyzer::utils::is_cloud_placeholder;
 

@@ -1,6 +1,6 @@
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
-use tauri::{command, AppHandle, Emitter};
+use tauri::{AppHandle, Emitter};
 
 #[derive(Clone, serde::Serialize)]
 struct LogPayload {
@@ -210,10 +210,7 @@ pub fn get_wu_reset_steps() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
-#[command]
 pub async fn run_maintenance_task(app: AppHandle, task_id: String) -> Result<(), String> {
-    println!("run_maintenance_task: task_id = {}", task_id);
-
     if let Some(cmd) = resolve_maintenance_command(&task_id) {
         run_command_stream(app, task_id, cmd);
         return Ok(());

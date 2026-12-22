@@ -14,7 +14,6 @@ pub mod smb_diagnostics;
 pub mod snapshot;
 pub mod types;
 pub mod vendor;
-pub mod widget_shortcuts;
 pub mod winmtr;
 
 pub use dns_security::*;

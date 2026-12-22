@@ -14,9 +14,7 @@ mod command_catalog;
 mod crash_handler;
 mod disk_analyzer;
 mod error;
-mod filesystem_helper;
 mod html;
-mod jwalk_helper;
 mod maintenance;
 mod network;
 mod optimizer;
@@ -109,8 +107,6 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         system_info::set_button_action,
         system_info::save_file_dialog,
         system_info::save_text_file,
-        system_info::select_folder_dialog,
-        system_info::select_file_dialog,
         system_info::open_power_control_panel,
         system_info::restart_as_admin,
         system_info::open_terminal,
@@ -132,7 +128,6 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         network::save_ip_profiles,
         network::apply_ip_profile,
         network::restore_ip_interface,
-        network::restore_all_ip_interfaces,
         network::check_dns_security,
         network::start_ping_tool,
         network::stop_ping_tool,
@@ -151,9 +146,6 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         ssh_console::ssh_console_resize,
         ssh_console::ssh_console_host_key,
         ssh_console::ssh_console_close,
-        network::load_widget_shortcuts,
-        network::save_widget_shortcuts,
-        network::run_shortcut,
         network::reboot_system,
         // Software
         software::get_installed_software,
@@ -168,7 +160,6 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         // Updates
         updates::scan_windows_updates,
         updates::generate_update_report,
-        updates::get_windows_update_reset_script,
         // Speedtest
         speedtest::start_speedtest,
         speedtest::abort_speedtest,
@@ -182,12 +173,8 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         optimizer::cleanup::clear_icon_cache,
         optimizer::av::list_wmi_avs,
         optimizer::av::remove_wmi_av,
-        // Maintenance
-        maintenance::run_maintenance_task,
         // Command Catalog
         command_catalog::get_catalog,
-        command_catalog::get_catalog_by_category,
-        command_catalog::get_catalog_entry,
         command_catalog::execute_catalog_entry,
         // Network adapter management
         network::adapter_admin::get_network_adapters,
@@ -203,11 +190,9 @@ fn generate_app_invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send +
         app_commands::get_children,
         app_commands::get_node_by_path,
         app_commands::abort_scan,
-        app_commands::search_scan_results,
         app_commands::open_in_explorer,
         app_commands::hide_window,
         app_commands::show_window,
-        app_commands::get_path_size_bytes,
         // Secure Boot
         secureboot::get_secureboot_status,
         secureboot::get_bitlocker_keys,
