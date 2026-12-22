@@ -2,6 +2,7 @@
  * @file shortcutsModal.ts - Settings Shortcuts Configuration Modal Handler
  */
 
+import { escapeHtml } from "../../utils/html";
 import { AVAILABLE_SHORTCUTS } from "../toolsDrawer/shortcuts";
 import { renderDrawerShortcuts } from "../toolsDrawer";
 import { getAppSettings, saveAppSettings } from "./storage";
@@ -30,10 +31,10 @@ export function setupShortcutsModalHandlers(): void {
       (sc) => `
       <label class="card-row" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; cursor: pointer;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <i data-lucide="${sc.icon}" style="width: 16px; height: 16px; color: var(--accent);"></i>
-          <span style="font-size: 13px; font-weight: 600;">${sc.name}</span>
+          <i data-lucide="${escapeHtml(sc.icon)}" style="width: 16px; height: 16px; color: var(--accent);"></i>
+          <span style="font-size: 13px; font-weight: 600;">${escapeHtml(sc.name)}</span>
         </div>
-        <input type="checkbox" class="shortcut-config-checkbox" value="${sc.id}" ${
+        <input type="checkbox" class="shortcut-config-checkbox" value="${escapeHtml(sc.id)}" ${
           activeIds.includes(sc.id) ? "checked" : ""
         } />
       </label>

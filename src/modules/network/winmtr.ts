@@ -2,6 +2,7 @@
  * @file winmtr.ts - WinMTR Multi-Hop Traceroute & Ping Diagnostic Controller
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 
@@ -126,10 +127,10 @@ export function renderWinMtrTable(hops: MtrHopState[]): void {
       row.id = `mtr-row-${h.hop}`;
       row.innerHTML = `
         <td style="font-weight:700; width: 45px; text-align: center;">${h.hop}</td>
-        <td class="font-mono" style="width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="mtr-host-${h.hop}" title="${hostDisplay}">
-          <strong>${hostDisplay}</strong>
+        <td class="font-mono" style="width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="mtr-host-${h.hop}" title="${escapeHtml(hostDisplay)}">
+          <strong>${escapeHtml(hostDisplay)}</strong>
         </td>
-        <td class="font-mono" style="width: 125px;" id="mtr-ip-${h.hop}">${ipDisplay}</td>
+        <td class="font-mono" style="width: 125px;" id="mtr-ip-${h.hop}">${escapeHtml(ipDisplay)}</td>
         <td style="width: 70px; text-align: right;" id="mtr-loss-${h.hop}">${formatLossBadge(h.loss_pct)}</td>
         <td style="width: 55px; text-align: right;" id="mtr-sent-${h.hop}">${h.sent}</td>
         <td style="width: 55px; text-align: right;" id="mtr-recv-${h.hop}">${h.recv}</td>
@@ -143,7 +144,7 @@ export function renderWinMtrTable(hops: MtrHopState[]): void {
       const hostEl = document.getElementById(`mtr-host-${h.hop}`);
       if (hostEl && hostEl.title !== hostDisplay) {
         hostEl.title = hostDisplay;
-        hostEl.innerHTML = `<strong>${hostDisplay}</strong>`;
+        hostEl.innerHTML = `<strong>${escapeHtml(hostDisplay)}</strong>`;
       }
       const ipEl = document.getElementById(`mtr-ip-${h.hop}`);
       if (ipEl && ipEl.textContent !== ipDisplay) {

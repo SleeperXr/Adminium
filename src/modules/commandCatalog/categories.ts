@@ -2,6 +2,7 @@
  * @file categories.ts - Category List Rendering and Expert Mode Controls
  */
 
+import { escapeHtml } from "../../utils/html";
 import { CatalogEntry, categoryDisplayNames } from "./types";
 
 export function renderCategoriesList(
@@ -47,8 +48,8 @@ export function renderCategoriesList(
     const lockedClass = isLocked ? "locked" : "";
 
     html += `
-      <div class="cat-item ${activeClass} ${lockedClass}" data-cat="${cat}">
-        <span>${isLocked ? "🔒 " : ""}${displayName}</span>
+      <div class="cat-item ${activeClass} ${lockedClass}" data-cat="${escapeHtml(cat)}">
+        <span>${isLocked ? "🔒 " : ""}${escapeHtml(displayName)}</span>
         <span class="count">${count}</span>
       </div>
     `;

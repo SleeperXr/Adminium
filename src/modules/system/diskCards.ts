@@ -2,6 +2,7 @@
  * @file diskCards.ts - Storage Drives Cards & SMART Diagnostics Drawers
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 import { renderRow, setupCopyListeners } from "./rowRenderer";
@@ -32,15 +33,15 @@ export function populateDiskHoverPopover(disks: any[]): void {
       return `
         <div class="disk-hover-item">
           <div class="disk-hover-item-header">
-            <span class="disk-hover-item-drive">${disk.drive}</span>
+            <span class="disk-hover-item-drive">${escapeHtml(disk.drive)}</span>
             <span class="disk-hover-item-pct ${pctClass}">${percent}%</span>
           </div>
           <div class="disk-hover-item-bar">
             <div class="disk-hover-item-bar-fill" style="width: ${percent}%; background-color: ${barColor};"></div>
           </div>
           <div class="disk-hover-item-meta">
-            <span>${usedStr} / ${totalStr}</span>
-            <span>${fsType}</span>
+            <span>${escapeHtml(usedStr)} / ${escapeHtml(totalStr)}</span>
+            <span>${escapeHtml(fsType)}</span>
           </div>
         </div>
       `;
@@ -79,7 +80,7 @@ export function renderDisksCards(disks: any[]): void {
     const html = `
       <div class="card-header">
         <i data-lucide="hard-drive"></i>
-        <h2>Laufwerk ${disk.drive}</h2>
+        <h2>Laufwerk ${escapeHtml(disk.drive)}</h2>
       </div>
       <div class="card-body">
         ${renderRow("Format:", disk.fstype)}
@@ -130,7 +131,7 @@ export function renderDisksCards(disks: any[]): void {
           const details: Record<string, string> = await invoke("get_smart_details", {
             drive: disk.drive,
           });
-          let detailsHtml = `<div class="smart-model">${details["Modell"] || "Unbekannt"}</div>`;
+          let detailsHtml = `<div class="smart-model">${escapeHtml(details["Modell"] || "Unbekannt")}</div>`;
           Object.entries(details).forEach(([key, val]) => {
             if (key === "Modell") return;
             let valColor = "var(--text-primary)";
@@ -139,14 +140,14 @@ export function renderDisksCards(disks: any[]): void {
 
             detailsHtml += `
               <div class="smart-counter">
-                <span class="row-label">${key}</span>
-                <span style="color: ${valColor}">${val}</span>
+                <span class="row-label">${escapeHtml(key)}</span>
+                <span style="color: ${valColor}">${escapeHtml(val)}</span>
               </div>
             `;
           });
           detailSection.innerHTML = detailsHtml;
         } catch (err) {
-          detailSection.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler: ${err}</p></div>`;
+          detailSection.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler: ${escapeHtml(err)}</p></div>`;
         }
       }
     });

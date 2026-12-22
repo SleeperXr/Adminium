@@ -3,6 +3,7 @@
  */
 
 import { createIcons, icons } from "lucide";
+import { escapeHtml } from "../../utils/html";
 import { showStatusMsg } from "../../utils/status";
 
 function refreshIcons() {
@@ -33,17 +34,17 @@ export function renderRow(
   if (!copyable) {
     return `
       <div class="info-row">
-        <span class="row-label">${label}</span>
-        <span class="row-value ${highlightClass}" ${idAttr}>${value}</span>
+        <span class="row-label">${escapeHtml(label)}</span>
+        <span class="row-value ${highlightClass}" ${idAttr}>${escapeHtml(value)}</span>
       </div>
     `;
   }
   const targetId = customId || `val-${Math.random().toString(36).substr(2, 9)}`;
   return `
     <div class="info-row">
-      <span class="row-label">${label}</span>
+      <span class="row-label">${escapeHtml(label)}</span>
       <div class="row-value-wrapper">
-        <span class="row-value ${highlightClass}" id="${targetId}">${value}</span>
+        <span class="row-value ${highlightClass}" id="${targetId}">${escapeHtml(value)}</span>
         <button class="copy-btn" data-copy-target="${targetId}" title="Wert kopieren"><i data-lucide="copy"></i></button>
       </div>
     </div>

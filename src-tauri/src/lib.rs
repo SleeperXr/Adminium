@@ -15,6 +15,7 @@ mod crash_handler;
 mod disk_analyzer;
 mod error;
 mod filesystem_helper;
+mod html;
 mod jwalk_helper;
 mod maintenance;
 mod network;

@@ -2,6 +2,7 @@
  * @file scannerControls.ts - Disk Storage Scanner & Drive Capacity Controls
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { formatBytes } from "../../utils/formatters";
 import { calculateCapacityPercentages } from "../../utils/capacity";
@@ -150,7 +151,7 @@ function applyScanningActiveUi(path?: string): void {
     progressStatus.textContent = "Ordnerstrukturen werden parallel eingelesen...";
   }
   if (tableBody) {
-    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Analysiere ${path || ""}...</p></td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Analysiere ${escapeHtml(path || "")}...</p></td></tr>`;
   }
   if (topFilesList) topFilesList.innerHTML = "";
 }
@@ -181,7 +182,7 @@ function handleScanStartError(err: unknown): void {
   if (statusText) statusText.textContent = "Scan-Start fehlgeschlagen";
   if (progressCard) progressCard.classList.add("hidden");
   if (tableBody) {
-    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Fehler: ${err}</p></td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Fehler: ${escapeHtml(err)}</p></td></tr>`;
   }
   resetScanState();
 }

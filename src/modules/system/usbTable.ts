@@ -2,6 +2,7 @@
  * @file usbTable.ts - USB Peripherals Table Renderer
  */
 
+import { escapeHtml } from "../../utils/html";
 import { setupCopyListeners } from "./rowRenderer";
 
 export function renderUsbTable(devices: any[]): void {
@@ -35,11 +36,11 @@ export function renderUsbTable(devices: any[]): void {
   sorted.forEach((dev: any) => {
     html += `
       <tr>
-        <td style="font-weight: 600;">${dev.name || "—"}</td>
-        <td>${dev.category || "Peripherie"}</td>
-        <td>${dev.type || "—"}</td>
-        <td>${dev.speed || "—"}</td>
-        <td>${dev.manufacturer || "—"}</td>
+        <td style="font-weight: 600;">${escapeHtml(dev.name || "—")}</td>
+        <td>${escapeHtml(dev.category || "Peripherie")}</td>
+        <td>${escapeHtml(dev.type || "—")}</td>
+        <td>${escapeHtml(dev.speed || "—")}</td>
+        <td>${escapeHtml(dev.manufacturer || "—")}</td>
       </tr>
     `;
   });

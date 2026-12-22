@@ -2,6 +2,7 @@
  * @file eventListeners.ts - Disk Storage Analyzer Event Listeners & IPC Listeners
  */
 
+import { escapeHtml } from "../../utils/html";
 import { listen } from "@tauri-apps/api/event";
 import type { ScanResponse } from "../../types";
 import { formatBytes } from "../../utils/formatters";
@@ -126,7 +127,7 @@ export function setupDiskAnalyzerEventListeners(): void {
     if (statusText) statusText.textContent = "Scan fehlgeschlagen";
     if (progressCard) progressCard.classList.add("hidden");
     if (tableBody) {
-      tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Fehler: ${errorMsg}</p></td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Fehler: ${escapeHtml(errorMsg)}</p></td></tr>`;
     }
 
     resetScanState();

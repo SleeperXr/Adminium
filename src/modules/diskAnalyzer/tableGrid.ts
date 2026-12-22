@@ -2,6 +2,7 @@
  * @file tableGrid.ts - Disk Storage Table Grid, Context Menu & Visual Drives Grid
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 import { formatBytes, getSizeClass, formatModified } from "../../utils/formatters";
@@ -162,10 +163,10 @@ function createScanNodeRow(
   tr.innerHTML = `
     <td><div class="node-name-wrapper">
       <span class="node-icon ${iconClass}"><i data-lucide="${icon}"></i></span>
-      <span>${child.name}</span>
+      <span>${escapeHtml(child.name)}</span>
     </div></td>
     <td>${pctText}</td>
-    <td title="${getSizeTooltip(child)}">${childSize > 0 ? formatBytes(childSize) : ""}</td>
+    <td title="${escapeHtml(getSizeTooltip(child))}">${childSize > 0 ? formatBytes(childSize) : ""}</td>
     <td>${filesCount}</td>
     <td>${foldersCount}</td>
     <td>${formatModified(child.mtime)}</td>
@@ -210,7 +211,7 @@ export function onSearch(): void {
 
   tableBody.innerHTML = "";
   if (matches.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Keine Treffer für "${query}".</p></td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>Keine Treffer für "${escapeHtml(query)}".</p></td></tr>`;
     return;
   }
 
@@ -294,11 +295,11 @@ export function renderVisualDrivesGrid(): void {
     else if (pct > 75) barColor = "var(--warning)";
 
     html += `
-      <div class="drive-card" data-path="${drive.path}">
+      <div class="drive-card" data-path="${escapeHtml(drive.path)}">
         <div class="drive-card-top">
           <div class="drive-card-name">
             <span class="drive-card-icon">💽</span>
-            <span class="drive-card-label">Lokaler Datenträger (${drive.path})</span>
+            <span class="drive-card-label">Lokaler Datenträger (${escapeHtml(drive.path)})</span>
           </div>
           <span class="drive-card-pct" style="color: ${barColor}">${pct}% belegt</span>
         </div>
@@ -307,7 +308,7 @@ export function renderVisualDrivesGrid(): void {
         </div>
         <div class="drive-card-stats">
           <span class="drive-card-stats-text">Belegt: ${formatBytes(used)} von ${formatBytes(drive.total)} (Frei: ${formatBytes(drive.free)})</span>
-          <button class="drive-card-scan-btn" data-path="${drive.path}">Scan starten</button>
+          <button class="drive-card-scan-btn" data-path="${escapeHtml(drive.path)}">Scan starten</button>
         </div>
       </div>
     `;

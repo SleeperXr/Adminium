@@ -2,6 +2,7 @@
  * @file securityCard.ts - Security, BitLocker, AV, TPM & UEFI Status Card Renderer
  */
 
+import { escapeHtml } from "../../utils/html";
 import { setupCopyListeners } from "./rowRenderer";
 
 export function renderSecurityCard(sec: any): void {
@@ -17,7 +18,7 @@ export function renderSecurityCard(sec: any): void {
     <div class="info-row">
       <span class="row-label">Join Status:</span>
       <div class="row-value-wrapper">
-        <span class="${joinBadgeClass}" id="val-sec-join">${entraStr}</span>
+        <span class="${joinBadgeClass}" id="val-sec-join">${escapeHtml(entraStr)}</span>
         <button class="copy-btn" data-copy-target="val-sec-join"><i data-lucide="copy"></i></button>
       </div>
     </div>
@@ -33,9 +34,9 @@ export function renderSecurityCard(sec: any): void {
     const avId = `val-sec-av-${i}`;
     html += `
       <div class="av-row">
-        <span class="av-title" id="${avId}">${avName}</span>
+        <span class="av-title" id="${avId}">${escapeHtml(avName)}</span>
         <div class="row-value-wrapper">
-          <span class="${avBadgeClass}">${avStatus}</span>
+          <span class="${avBadgeClass}">${escapeHtml(avStatus)}</span>
           <button class="copy-btn" data-copy-target="${avId}"><i data-lucide="copy"></i></button>
         </div>
       </div>
@@ -51,7 +52,7 @@ export function renderSecurityCard(sec: any): void {
     <div class="info-row">
       <span class="row-label">Firewall:</span>
       <div class="row-value-wrapper">
-        <span class="${fwBadgeClass}" id="val-sec-fw">${fwStr}</span>
+        <span class="${fwBadgeClass}" id="val-sec-fw">${escapeHtml(fwStr)}</span>
         <button class="copy-btn" data-copy-target="val-sec-fw"><i data-lucide="copy"></i></button>
       </div>
     </div>
@@ -67,7 +68,7 @@ export function renderSecurityCard(sec: any): void {
     <div class="info-row">
       <span class="row-label">Verschlüsselung:</span>
       <div class="row-value-wrapper">
-        <span class="${blBadgeClass}" id="val-sec-bl">${blStr}</span>
+        <span class="${blBadgeClass}" id="val-sec-bl">${escapeHtml(blStr)}</span>
         <button class="copy-btn" data-copy-target="val-sec-bl"><i data-lucide="copy"></i></button>
       </div>
     </div>
@@ -95,7 +96,7 @@ export function renderSecurityCard(sec: any): void {
     <div class="info-row">
       <span class="row-label">TPM Status:</span>
       <div class="row-value-wrapper">
-        <span class="${tpmBadgeClass}" id="val-sec-tpm">${tpmStatus}</span>
+        <span class="${tpmBadgeClass}" id="val-sec-tpm">${escapeHtml(tpmStatus)}</span>
         <button class="copy-btn" data-copy-target="val-sec-tpm"><i data-lucide="copy"></i></button>
       </div>
     </div>
@@ -121,7 +122,7 @@ export function renderSecurityCard(sec: any): void {
     <div class="info-row">
       <span class="row-label">UEFI (BlackLotus):</span>
       <div class="row-value-wrapper">
-        <span class="${blPatchBadgeClass}" id="val-sec-lotus">${lotusStr}</span>
+        <span class="${blPatchBadgeClass}" id="val-sec-lotus">${escapeHtml(lotusStr)}</span>
         <button class="copy-btn" data-copy-target="val-sec-lotus"><i data-lucide="copy"></i></button>
       </div>
     </div>

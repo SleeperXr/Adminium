@@ -2,6 +2,7 @@
  * @file shortcuts.ts - Slide-out Tools Drawer Shortcuts & Adapter Formatter
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 
@@ -83,9 +84,9 @@ export function renderDrawerShortcuts(selectedIds?: string[]): void {
   container.innerHTML = activeShortcuts
     .map(
       (sc) => `
-    <div class="shortcut-tile quick-launch-btn" data-cmd="${sc.cmd}">
-      <i data-lucide="${sc.icon || getShortcutIconName(sc)}"></i>
-      <span>${sc.name}</span>
+    <div class="shortcut-tile quick-launch-btn" data-cmd="${escapeHtml(sc.cmd)}">
+      <i data-lucide="${escapeHtml(sc.icon || getShortcutIconName(sc))}"></i>
+      <span>${escapeHtml(sc.name)}</span>
     </div>
   `
     )

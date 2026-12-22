@@ -2,6 +2,7 @@
  * @file diagnostics.ts - Network Ping, Traceroute, nslookup, & DNS Security Diagnostics
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 import { LatencyGraph } from "../liveMonitor";
@@ -20,7 +21,7 @@ export async function startPingDiagnostic(pingGraphInstance?: LatencyGraph | nul
   if (stopBtn) stopBtn.disabled = false;
 
   const logBody = document.getElementById("ping-output-text");
-  if (logBody) logBody.innerHTML = `--- Starte Ping auf ${target} ---\n`;
+  if (logBody) logBody.innerHTML = `--- Starte Ping auf ${escapeHtml(target)} ---\n`;
   if (pingGraphInstance) pingGraphInstance.clear();
 
   const count =
@@ -93,7 +94,7 @@ export async function startTracerouteDiagnostic(): Promise<void> {
 
   const logBody = document.getElementById("trace-output-text");
   if (logBody)
-    logBody.innerHTML = `--- Routenverfolgung zu ${target} wird gestartet (kann einige Minuten dauern) ---\n`;
+    logBody.innerHTML = `--- Routenverfolgung zu ${escapeHtml(target)} wird gestartet (kann einige Minuten dauern) ---\n`;
 
   const hops = Math.min(
     255,
@@ -216,7 +217,7 @@ export function renderDnsSecurityRecord(rec: string, data: any): void {
         (w: string) => `
       <div class="dns-warning-item">
         <i data-lucide="alert-triangle" style="width:12px; height:12px;"></i>
-        <span>${w}</span>
+        <span>${escapeHtml(w)}</span>
       </div>
     `
       )
