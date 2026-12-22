@@ -169,7 +169,12 @@
                           </button>
                         </div>
                       </div>
-                      <button id="power-expand-btn" class="btn btn-secondary btn-full">
+                      <button
+                        id="power-expand-btn"
+                        class="btn btn-secondary btn-full"
+                        aria-expanded="false"
+                        aria-controls="power-details-drawer"
+                      >
                         <i data-lucide="settings"></i>
                         <span>Erweiterte Energie-Einstellungen</span>
                       </button>
@@ -198,20 +203,20 @@
                           <h4>Hardware-Aktionen (Netzbetrieb):</h4>
                           <div class="control-row">
                             <label>Beim Drücken des Netzschalters:</label>
-                            <div class="segmented-control" id="action-power-btn">
-                              <button class="segment-btn" data-val="0">Nichts tun</button>
-                              <button class="segment-btn" data-val="1">Energie sparen</button>
-                              <button class="segment-btn" data-val="2">Ruhezustand</button>
-                              <button class="segment-btn" data-val="3">Herunterfahren</button>
+                            <div class="segmented-control" id="action-power-btn" data-setting="button">
+                              <button class="segment-btn" data-value="0">Nichts tun</button>
+                              <button class="segment-btn" data-value="1">Energie sparen</button>
+                              <button class="segment-btn" data-value="2">Ruhezustand</button>
+                              <button class="segment-btn" data-value="3">Herunterfahren</button>
                             </div>
                           </div>
                           <div class="control-row">
                             <label>Beim Zuklappen des Laptops:</label>
-                            <div class="segmented-control" id="action-lid-close">
-                              <button class="segment-btn" data-val="0">Nichts tun</button>
-                              <button class="segment-btn" data-val="1">Energie sparen</button>
-                              <button class="segment-btn" data-val="2">Ruhezustand</button>
-                              <button class="segment-btn" data-val="3">Herunterfahren</button>
+                            <div class="segmented-control" id="action-lid-close" data-setting="lid">
+                              <button class="segment-btn" data-value="0">Nichts tun</button>
+                              <button class="segment-btn" data-value="1">Energie sparen</button>
+                              <button class="segment-btn" data-value="2">Ruhezustand</button>
+                              <button class="segment-btn" data-value="3">Herunterfahren</button>
                             </div>
                           </div>
                         </div>

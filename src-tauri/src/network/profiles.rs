@@ -387,6 +387,12 @@ fn wrap_logged_script(body: &str, capture_pre: bool) -> String {
 /// [`restore_ip_interface`] reads; the keys are those of the former backup script.
 fn backup_from_snapshot(adapter: &AdapterSnapshot) -> serde_json::Value {
     let primary = adapter.addresses.first();
+    let extra: Vec<_> = adapter
+        .addresses
+        .iter()
+        .skip(1)
+        .map(|a| serde_json::json!({ "IPAddress": a.ip, "PrefixLength": a.prefix }))
+        .collect();
     // An on-link 0.0.0.0 next hop is no gateway; restoring it would recreate the broken route.
     let gateway = Some(adapter.gateway.as_str())
         .filter(|gw| *gw != "N/A" && *gw != "0.0.0.0")
@@ -395,6 +401,7 @@ fn backup_from_snapshot(adapter: &AdapterSnapshot) -> serde_json::Value {
         "Dhcp": adapter.dhcp_enabled,
         "IPAddress": primary.map(|a| a.ip.as_str()).unwrap_or(""),
         "PrefixLength": primary.map(|a| a.prefix),
+        "ExtraAddresses": extra,
         "Gateway": gateway,
         "DnsServers": adapter.dns_servers.join(","),
         "LinkSpeed": adapter.speed,
@@ -553,6 +560,21 @@ fn build_restore_script(iface: &str, backup: &serde_json::Value) -> String {
                 ps_quote(gw)
             ));
         }
+    }
+
+    let extra = backup.get("ExtraAddresses").and_then(|v| v.as_array());
+    for address in extra.into_iter().flatten() {
+        let (Some(ip), Some(prefix)) = (
+            address.get("IPAddress").and_then(|v| v.as_str()),
+            address.get("PrefixLength").and_then(|v| v.as_u64()),
+        ) else {
+            continue;
+        };
+        script.push_str(&format!(
+            "Log info ('Setze gesicherte zusätzliche IP ' + {ip} + '/{prefix}...')\n\
+             New-NetIPAddress -InterfaceAlias {iface} -IPAddress {ip} -PrefixLength {prefix}\n",
+            ip = ps_quote(ip)
+        ));
     }
 
     if !dns.is_empty() {
@@ -830,6 +852,28 @@ mod tests {
             );
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn restore_brings_back_every_address() {
+        let adapter: AdapterSnapshot = serde_json::from_value(serde_json::json!({
+            "name": "Ethernet", "description": "", "index": 1, "status": "Up",
+            "dhcp_enabled": false, "ip": "10.0.0.5", "netmask": "255.255.255.0",
+            "addresses": [
+                { "ip": "10.0.0.5", "prefix": 24, "mask": "255.255.255.0" },
+                { "ip": "192.168.7.5", "prefix": 22, "mask": "255.255.252.0" }
+            ],
+            "gateway": "10.0.0.1", "dns_servers": ["10.0.0.2"], "mac": "", "speed": ""
+        }))
+        .unwrap();
+
+        let script = build_restore_script("'Ethernet'", &backup_from_snapshot(&adapter));
+        assert!(
+            script.contains("-IPAddress '10.0.0.5' -PrefixLength 24 -DefaultGateway '10.0.0.1'\n")
+        );
+        assert!(script.contains(
+            "New-NetIPAddress -InterfaceAlias 'Ethernet' -IPAddress '192.168.7.5' -PrefixLength 22\n"
+        ));
     }
 
     #[test]

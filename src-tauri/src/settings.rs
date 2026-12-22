@@ -59,8 +59,11 @@ pub fn set_autostart_status(enabled: bool) -> Result<(), String> {
     }
 }
 
+/// Command-line switch of the autostart entry: the window starts minimized.
+pub const MINIMIZED_ARG: &str = "--minimized";
+
 pub fn build_autostart_command(exe_path: &std::path::Path) -> String {
-    format!("\"{}\" --minimized", exe_path.to_string_lossy())
+    format!("\"{}\" {}", exe_path.to_string_lossy(), MINIMIZED_ARG)
 }
 
 /// Points the autostart entry at `new` if it currently starts `old`. Used
@@ -101,46 +104,43 @@ fn retargeted_autostart_command(
         .then(|| build_autostart_command(new))
 }
 
-pub fn get_default_settings_json() -> &'static str {
-    r#"{
-        "UI_REFRESH_RATE": 3000,
-        "HEAVY_INFO_REFRESH_RATE": 60,
-        "SCROLL_SPEED": 4,
-        "UI_SCALE": 100,
-        "widget_hub_enabled": true
-    }"#
+fn settings_file() -> std::path::PathBuf {
+    crate::portable::get_app_base_dir().join("settings.json")
+}
+
+/// Settings stored in `text`, or an empty object if it is damaged: the
+/// frontend fills every missing key with its default.
+fn parse_settings(text: &str) -> serde_json::Value {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .filter(serde_json::Value::is_object)
+        .unwrap_or_else(|| serde_json::json!({}))
+}
+
+/// The saved settings as a JSON object. The frontend reads single keys from
+/// it, so it must not arrive as JSON text.
+#[command]
+pub fn load_app_settings() -> Result<serde_json::Value, String> {
+    let file = settings_file();
+    if !file.exists() {
+        return Ok(serde_json::json!({}));
+    }
+    std::fs::read_to_string(&file)
+        .map(|text| parse_settings(&text))
+        .map_err(|e| format!("Fehler beim Lesen der Einstellungen: {}", e))
 }
 
 #[command]
-pub fn load_app_settings() -> Result<String, String> {
-    let base_dir = crate::portable::get_app_base_dir();
-    let settings_file = base_dir.join("settings.json");
-
-    if settings_file.exists() {
-        std::fs::read_to_string(&settings_file)
-            .map_err(|e| format!("Fehler beim Lesen der Einstellungen: {}", e))
-    } else {
-        Ok(get_default_settings_json().to_string())
+pub fn save_app_settings(settings: serde_json::Value) -> Result<(), String> {
+    let file = settings_file();
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("Konnte Konfigurationsverzeichnis nicht erstellen: {}", e))?;
     }
-}
-
-#[command]
-pub fn save_app_settings(settings: String) -> Result<(), String> {
-    let base_dir = crate::portable::get_app_base_dir();
-
-    // Ensure base directory exists
-    if let Err(e) = std::fs::create_dir_all(&base_dir) {
-        return Err(format!(
-            "Konnte Konfigurationsverzeichnis nicht erstellen: {}",
-            e
-        ));
-    }
-
-    let settings_file = base_dir.join("settings.json");
-    std::fs::write(&settings_file, settings)
+    let text = serde_json::to_string_pretty(&settings)
         .map_err(|e| format!("Fehler beim Speichern der Einstellungen: {}", e))?;
-
-    Ok(())
+    std::fs::write(&file, text)
+        .map_err(|e| format!("Fehler beim Speichern der Einstellungen: {}", e))
 }
 
 #[command]
@@ -183,11 +183,11 @@ mod tests {
     }
 
     #[test]
-    fn test_get_default_settings_json_valid_json() {
-        let default_json = get_default_settings_json();
-        let parsed: serde_json::Value = serde_json::from_str(default_json).unwrap();
-        assert_eq!(parsed["UI_REFRESH_RATE"], 3000);
-        assert_eq!(parsed["widget_hub_enabled"], true);
+    fn settings_are_read_as_an_object() {
+        assert_eq!(parse_settings(r#"{"UI_SCALE":"125"}"#)["UI_SCALE"], "125");
+        for damaged in ["", "{", "[]", "\"text\""] {
+            assert_eq!(parse_settings(damaged), serde_json::json!({}), "{damaged}");
+        }
     }
 
     #[test]

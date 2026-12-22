@@ -124,7 +124,7 @@ function ipv4ToInt(value: string): number {
     .reduce((acc, octet) => acc * 256 + Number(octet), 0);
 }
 
-function maskToPrefix(mask: string): number {
+export function maskToPrefix(mask: string): number {
   const trimmed = mask.trim();
   if (/^\d{1,2}$/.test(trimmed)) return Number(trimmed);
   return ipv4ToInt(trimmed).toString(2).replace(/0+$/, "").length;
@@ -152,11 +152,51 @@ function validateGateway(ip: string, mask: string, gateway: string): string | nu
   return null;
 }
 
-/** One-line description used for the history list. */
+/**
+ * One-line description used for the history list. It carries every value of a
+ * static profile, so {@link parseProfileDescription} can fill the form again.
+ */
 export function describeProfile(profile: IpProfilePayload): string {
   if (profile.dhcp) return "DHCP (automatisch)";
-  const extras = profile.extra_ips.length > 0 ? ` +${profile.extra_ips.length} Alias-IP(s)` : "";
-  return `${profile.ip} / ${profile.subnetmask}${extras} (Statisch)`;
+  const dns = [profile.dns1, profile.dns2].filter(Boolean).join(" + ");
+  const aliases = profile.extra_ips.map((e) => `${e.ip}/${e.mask}`).join(" + ");
+  return [
+    `${profile.ip} / ${profile.subnetmask}`,
+    profile.gateway ? `Gateway ${profile.gateway}` : "ohne Gateway",
+    ...(dns ? [`DNS ${dns}`] : []),
+    ...(aliases ? [`Alias ${aliases}`] : []),
+  ]
+    .join(", ")
+    .concat(" (Statisch)");
+}
+
+/**
+ * Reads a history entry written by {@link describeProfile}.
+ *
+ * Entries of older versions only hold address and mask ("10.0.0.5 /
+ * 255.255.252.0 +1 Alias-IP(s) (Statisch)"); their gateway is `undefined`,
+ * unlike the empty string of a profile without one. Null if the entry is no
+ * static profile.
+ */
+export function parseProfileDescription(label: string): ProfileInput | null {
+  const address = /^([\d.]+)\s*(?:\/\s*([\d.]+))?/.exec(label.trim());
+  if (!address || !isValidIpv4(address[1])) return null;
+
+  const section = (name: string) =>
+    new RegExp(`, ${name} ([\\d./ +]+)`).exec(label)?.[1].trim().split(" + ") ?? [];
+  const [dns1 = "", dns2 = ""] = section("DNS");
+  return {
+    dhcp: false,
+    ip: address[1],
+    mask: address[2] || "24",
+    gateway: section("Gateway")[0] ?? (label.includes(", ohne Gateway") ? "" : undefined),
+    dns1,
+    dns2,
+    extraIps: section("Alias").map((entry) => {
+      const [ip, mask = "24"] = entry.split("/");
+      return { ip, mask };
+    }),
+  };
 }
 
 /**

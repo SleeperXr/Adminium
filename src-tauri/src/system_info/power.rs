@@ -24,65 +24,69 @@ pub async fn get_power_settings(force: Option<bool>) -> Result<PowerSettingsResp
         .await
 }
 
-pub async fn set_power_plan(guid: String) -> Result<(), String> {
-    run_powershell(&format!("powercfg /setactive {}", guid)).await?;
+/// Runs a script that ends in a `powercfg` call and reports its failure.
+/// `powercfg` signals errors only through its exit code, which PowerShell
+/// does not turn into an error on its own.
+async fn run_powercfg(script: &str) -> Result<(), String> {
+    run_powershell(&format!(
+        "$ErrorActionPreference = 'Stop'\n\
+         function Invoke-PowerCfg {{\n\
+             $out = & powercfg.exe @args 2>&1 | Out-String\n\
+             if ($LASTEXITCODE -ne 0) {{ throw \"powercfg: $($out.Trim())\" }}\n\
+         }}\n{script}"
+    ))
+    .await?;
     Ok(())
+}
+
+pub async fn set_power_plan(guid: String) -> Result<(), String> {
+    if !is_guid(&guid) {
+        return Err(format!("Ungültiger Energiesparplan: {}", guid));
+    }
+    run_powercfg(&format!("Invoke-PowerCfg /setactive {}", guid)).await
+}
+
+fn is_guid(value: &str) -> bool {
+    let parts: Vec<&str> = value.split('-').collect();
+    parts.iter().map(|p| p.len()).eq([8, 4, 4, 4, 12])
+        && parts
+            .iter()
+            .all(|p| p.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 pub async fn set_fast_start(enabled: bool) -> Result<(), String> {
     let val = if enabled { 1 } else { 0 };
     let script = format!(
-        "Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -Name 'HiberbootEnabled' -Value {}",
+        "Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -Name 'HiberbootEnabled' -Value {} -ErrorAction Stop",
         val
     );
     run_powershell(&script).await?;
     Ok(())
 }
 
+/// Power setting subgroup "Power buttons and lid" and the settings in it
+/// (Microsoft Learn, "Power button and lid settings"). The sleep button and
+/// the start menu button have GUIDs of their own and are not touched.
+const SUBGROUP_BUTTONS: &str = "4f971e89-eebd-4455-a8de-9e59040e7347";
+const POWER_BUTTON_ACTION: &str = "7648efa3-dd9c-4e3e-b566-50f929386280";
+const LID_CLOSE_ACTION: &str = "5ca83367-6e45-459f-a27b-476b1d01c936";
+
+/// Sets what the power button or closing the lid does on mains power.
+/// 0 = nothing, 1 = sleep, 2 = hibernate, 3 = shut down.
 pub async fn set_button_action(type_key: String, value_index: i32) -> Result<(), String> {
-    let guid_sub = "4f971e89-eebd-4455-a8de-9e59040e7347";
-    let guids = if type_key == "button" {
-        vec![
-            "7648efa3-dd9c-4e3e-b566-50f929386280",
-            "96996bc0-ad50-47ec-923b-6f41874dd9eb",
-            "a7066653-8d6c-40a8-910e-a1f54b84c7e5",
-        ]
-    } else if type_key == "lid" {
-        vec![
-            "5ca83427-8d6c-40a8-910e-a1f54b84c7e5",
-            "5ca799ad-ca96-4819-b9a9-f55156075e6e",
-        ]
-    } else {
-        return Err("Invalid setting key".to_string());
+    let setting = match type_key.as_str() {
+        "button" => POWER_BUTTON_ACTION,
+        "lid" => LID_CLOSE_ACTION,
+        _ => return Err("Invalid setting key".to_string()),
     };
-
-    let query_out = run_powershell("powercfg /query SCHEME_CURRENT SUB_BUTTONS")
-        .await?
-        .to_lowercase();
-    let mut success = false;
-
-    for g in guids {
-        if query_out.contains(g) {
-            let ac_script = format!(
-                "powercfg /SETACVALUEINDEX SCHEME_CURRENT {} {} {}",
-                guid_sub, g, value_index
-            );
-            let dc_script = format!(
-                "powercfg /SETDCVALUEINDEX SCHEME_CURRENT {} {} {}",
-                guid_sub, g, value_index
-            );
-            let _ = run_powershell(&ac_script).await;
-            let _ = run_powershell(&dc_script).await;
-            success = true;
-        }
+    if !(0..=3).contains(&value_index) {
+        return Err(format!("Ungültige Aktion: {}", value_index));
     }
-
-    if success {
-        let _ = run_powershell("powercfg /setactive SCHEME_CURRENT").await;
-        Ok(())
-    } else {
-        Err("No matching hardware configuration found".to_string())
-    }
+    run_powercfg(&format!(
+        "Invoke-PowerCfg /setacvalueindex SCHEME_CURRENT {SUBGROUP_BUTTONS} {setting} {value_index}\n\
+         Invoke-PowerCfg /setactive SCHEME_CURRENT"
+    ))
+    .await
 }
 
 pub fn open_power_control_panel() -> Result<(), String> {
@@ -96,4 +100,24 @@ pub fn open_power_control_panel() -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_guids_reach_powercfg() {
+        assert!(is_guid("381b4222-f694-41f0-9685-ff5bb260df2e"));
+        assert!(!is_guid("SCHEME_MIN; calc"));
+        assert!(!is_guid("381b4222-f694-41f0-9685-ff5bb260df2e; calc"));
+    }
+
+    #[test]
+    fn reading_and_writing_use_the_same_settings() {
+        let script = include_str!("../scripts/get_power_settings.ps1");
+        for guid in [SUBGROUP_BUTTONS, POWER_BUTTON_ACTION, LID_CLOSE_ACTION] {
+            assert!(script.contains(guid), "{guid}");
+        }
+    }
 }

@@ -3,17 +3,14 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage } from "../../utils/errors";
+import { escapeHtml } from "../../utils/html";
+import { showStatusMsg } from "../../utils/status";
 
-export function setSegmentedControlActive(controlId: string, val: string): void {
-  const control = document.getElementById(controlId);
-  if (!control) return;
-  control.querySelectorAll<HTMLButtonElement>(".btn-segment").forEach((btn) => {
-    const btnVal = btn.dataset.value;
-    if (btnVal === val || String(btnVal) === String(val)) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
+/** Marks the button whose label the backend reports as the current action. */
+export function setSegmentedControlActive(controlId: string, action: string): void {
+  document.querySelectorAll<HTMLButtonElement>(`#${controlId} .segment-btn`).forEach((btn) => {
+    btn.classList.toggle("active", btn.textContent?.trim() === action);
   });
 }
 
@@ -25,8 +22,8 @@ export function renderPowerPlansList(plans: any[]): void {
     const checked = plan.active ? "checked" : "";
     html += `
       <label class="power-radio-item">
-        <input type="radio" name="power-plan" value="${plan.guid}" ${checked} />
-        <span>${plan.name}</span>
+        <input type="radio" name="power-plan" value="${escapeHtml(plan.guid)}" ${checked} />
+        <span>${escapeHtml(plan.name)}</span>
       </label>
     `;
   });
@@ -37,17 +34,19 @@ export function renderPowerPlansList(plans: any[]): void {
       const guid = (e.target as HTMLInputElement).value;
       try {
         await invoke("set_power_plan", { guid });
-        setTimeout(refreshPowerSettings, 500);
       } catch (err) {
         console.error("Failed to set power plan:", err);
+        showStatusMsg(`Energiesparplan nicht geändert: ${errorMessage(err)}`);
       }
+      await refreshPowerSettings(true);
     });
   });
 }
 
-export async function refreshPowerSettings(): Promise<void> {
+/** `force` skips the backend's cache, needed right after a change. */
+export async function refreshPowerSettings(force = false): Promise<void> {
   try {
-    const power: any = await invoke("get_power_settings");
+    const power: any = await invoke("get_power_settings", { force });
     const valEl = document.getElementById("power-plan-val");
     if (valEl) {
       valEl.textContent = power.plans.find((p: any) => p.active)?.name || "Unbekannt";

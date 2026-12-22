@@ -135,32 +135,55 @@ where
     let mut stream = res.bytes_stream();
 
     let temp_path = options.target_path.with_extension("tmp");
-    let mut out_file = tokio::fs::File::create(&temp_path)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    while let Some(chunk_res) = stream.next().await {
-        let chunk = chunk_res.map_err(|e| e.to_string())?;
-        out_file
-            .write_all(&chunk)
+    let written = async {
+        let mut out_file = tokio::fs::File::create(&temp_path)
             .await
             .map_err(|e| e.to_string())?;
-        downloaded += chunk.len() as u64;
 
-        on_progress(downloaded, total_size);
+        while let Some(chunk_res) = stream.next().await {
+            let chunk = chunk_res.map_err(|e| e.to_string())?;
+            out_file
+                .write_all(&chunk)
+                .await
+                .map_err(|e| e.to_string())?;
+            downloaded += chunk.len() as u64;
+
+            on_progress(downloaded, total_size);
+        }
+
+        out_file.flush().await.map_err(|e| e.to_string())
     }
+    .await;
 
-    out_file.flush().await.map_err(|e| e.to_string())?;
-
-    // Atomic replace
-    if options.target_path.exists() {
-        let _ = tokio::fs::remove_file(options.target_path).await;
+    // `rename` replaces an existing target in one step, on Windows too.
+    let moved = match written {
+        Ok(()) => tokio::fs::rename(&temp_path, options.target_path)
+            .await
+            .map_err(|e| e.to_string()),
+        Err(e) => Err(e),
+    };
+    if moved.is_err() {
+        let _ = tokio::fs::remove_file(&temp_path).await;
     }
-    tokio::fs::rename(temp_path, options.target_path)
-        .await
-        .map_err(|e| e.to_string())?;
+    moved
+}
 
-    Ok(())
+/// Puts the verified `new` file in the place of the running `current` EXE and
+/// returns the path the old one was moved to.
+///
+/// Windows refuses to overwrite a running EXE but allows renaming it. If the
+/// second rename fails, the first is undone, so `current` always exists.
+pub fn swap_in_new_exe(current: &Path, new: &Path) -> io::Result<PathBuf> {
+    let old = current.with_extension("exe.old");
+    if old.exists() {
+        let _ = std::fs::remove_file(&old);
+    }
+    std::fs::rename(current, &old)?;
+    if let Err(e) = std::fs::rename(new, current) {
+        let _ = std::fs::rename(&old, current);
+        return Err(e);
+    }
+    Ok(old)
 }
 
 // =============================================================================
@@ -316,6 +339,28 @@ mod tests {
         ));
 
         let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn swap_keeps_the_old_exe_and_undoes_a_failed_swap() {
+        let dir = std::env::temp_dir().join(format!("updater_swap_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let current = dir.join("App.exe");
+        let new = dir.join("App.exe.new");
+        std::fs::write(&current, b"v1").unwrap();
+
+        // Nothing downloaded: the running version stays where it is.
+        assert!(swap_in_new_exe(&current, &new).is_err());
+        assert_eq!(std::fs::read(&current).unwrap(), b"v1");
+
+        std::fs::write(&new, b"v2").unwrap();
+        let old = swap_in_new_exe(&current, &new).unwrap();
+        assert_eq!(std::fs::read(&current).unwrap(), b"v2");
+        assert_eq!(std::fs::read(&old).unwrap(), b"v1");
+        assert!(!new.exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

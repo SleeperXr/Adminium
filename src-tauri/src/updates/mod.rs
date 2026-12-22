@@ -421,6 +421,37 @@ mod tests {
     }
 
     #[test]
+    fn test_evaluate_eol_server2022() {
+        let (status, friendly, eol_str) = evaluate_eol("Windows Server 2022 Standard", 20348);
+        assert_eq!(friendly, "Windows Server 2022");
+        assert_eq!(eol_str, "14.10.2031");
+        assert_eq!(status, "SUPPORTED");
+    }
+
+    #[test]
+    fn missing_critical_updates_outrank_a_close_support_date() {
+        let assess = |eol_status, esu_active, critical_count, important_count| {
+            UpdateReportGenerator::evaluate_risk_level(RiskEvaluationContext {
+                eol_status,
+                eol_friendly: "Windows 11 25H2",
+                eol_date_str: "12.10.2027",
+                esu_active,
+                critical_count,
+                important_count,
+                total_missing: critical_count + important_count,
+            })
+        };
+        let risk = assess("SOON", false, 4, 0);
+        assert_eq!(risk.risk_level, "KRITISCH");
+        assert!(risk.risk_text.contains("12.10.2027"));
+        assert_eq!(assess("EOL", true, 1, 0).risk_level, "KRITISCH");
+        assert_eq!(assess("SOON", false, 0, 2).risk_level, "HOCH");
+        assert_eq!(assess("SOON", false, 0, 0).risk_level, "WARNUNG (BALD EOL)");
+        assert_eq!(assess("EOL", true, 0, 0).risk_level, "MODERAT (EOL-ESU)");
+        assert_eq!(assess("EOL", false, 4, 0).risk_level, "KRITISCH (EOL)");
+    }
+
+    #[test]
     fn test_evaluate_eol_win11_26h2() {
         // Build 26300 is 26H2, not 25H2 (the old table fell through to 25H2).
         let (_, friendly, eol_str) = evaluate_eol("Windows 11 Pro", 26300);
@@ -444,14 +475,6 @@ mod tests {
         assert_eq!(status, "SUPPORTED");
         assert_eq!(friendly, "Windows 11 (Build 26500)");
         assert_eq!(eol_str, "");
-    }
-
-    #[test]
-    fn test_evaluate_eol_server2022() {
-        let (status, friendly, eol_str) = evaluate_eol("Windows Server 2022 Standard", 20348);
-        assert_eq!(friendly, "Windows Server 2022");
-        assert_eq!(eol_str, "14.10.2031");
-        assert_eq!(status, "SUPPORTED");
     }
 
     #[test]

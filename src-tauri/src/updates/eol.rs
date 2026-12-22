@@ -16,42 +16,11 @@ pub fn is_leap_year(year: u32) -> bool {
     (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
 }
 
+/// Today in the local time zone as (year, month, day).
 pub fn get_current_date() -> (u32, u32, u32) {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-
-    let mut year = 1970;
-    let mut days = secs / 86400;
-
-    loop {
-        let days_in_year = if is_leap_year(year) { 366 } else { 365 };
-        if days >= days_in_year {
-            days -= days_in_year;
-            year += 1;
-        } else {
-            break;
-        }
-    }
-
-    let month_days = if is_leap_year(year) {
-        [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    } else {
-        [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    };
-
-    let mut month = 1;
-    for &d in &month_days {
-        if days >= d {
-            days -= d;
-            month += 1;
-        } else {
-            break;
-        }
-    }
-
-    (year, month, (days + 1) as u32)
+    use chrono::Datelike;
+    let now = chrono::Local::now();
+    (now.year().unsigned_abs(), now.month(), now.day())
 }
 
 pub fn days_diff(d1: (u32, u32, u32), d2: (u32, u32, u32)) -> i32 {

@@ -4,6 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { startVitalStatsPolling } from "../liveMonitor";
+import { applyWidgetHubEnabled } from "../toolsDrawer";
 import { setupShortcutsModalHandlers } from "./shortcutsModal";
 import { loadAppSettings, saveAppSettings } from "./storage";
 import { applyZoomScale } from "./zoomScale";
@@ -75,35 +76,26 @@ export function setupSettingsEventListeners(): void {
     saveAppSettings();
   });
 
-  // 4. Netzwerk-Diagnose Intervall
-  const heavyInput = document.getElementById("settings-heavy-refresh") as HTMLInputElement | null;
-  const heavyVal = document.getElementById("settings-heavy-refresh-val");
-  heavyInput?.addEventListener("input", (e) => {
-    const val = (e.target as HTMLInputElement).value;
-    if (heavyVal) heavyVal.textContent = val;
-  });
-  heavyInput?.addEventListener("change", () => {
-    saveAppSettings();
-  });
-
-  // 5. Widget Hub Toggle & Shortcuts Modal
+  // 4. Widget Hub Toggle & Shortcuts Modal
   const hubToggle = document.getElementById("settings-hub-toggle") as HTMLInputElement | null;
   hubToggle?.addEventListener("change", () => {
+    applyWidgetHubEnabled(hubToggle.checked);
     saveAppSettings();
   });
 
   setupShortcutsModalHandlers();
 
-  // 6. Autostart Toggle
+  // 5. Autostart Toggle
   const autostartToggle = document.getElementById(
     "settings-autostart-toggle"
   ) as HTMLInputElement | null;
   autostartToggle?.addEventListener("change", async (e) => {
-    const enabled = (e.target as HTMLInputElement).checked;
+    const toggle = e.target as HTMLInputElement;
+    const enabled = toggle.checked;
     try {
       await invoke("set_autostart_status", { enabled });
-      saveAppSettings();
     } catch (err) {
+      toggle.checked = !enabled;
       alert(`Fehler beim Ändern des Autostarts: ${err}`);
     }
   });

@@ -347,7 +347,11 @@ export function updateOverviewAndDashboardGauges(
   }
 }
 
-export function startVitalStatsPolling(refreshRate = 2000, systemInfoGetter?: () => any): void {
+/** Without `refreshRate` the last one stays: the one from the settings or the live monitor. */
+export function startVitalStatsPolling(
+  refreshRate = monitorPollingRate,
+  systemInfoGetter?: () => any
+): void {
   if (vitalStatsInterval) clearInterval(vitalStatsInterval);
   monitorPollingRate = refreshRate;
   pollingStartTime = performance.now();

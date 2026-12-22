@@ -71,6 +71,9 @@ pub fn run() {
 
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_title("Adminium");
+                if std::env::args().any(|arg| arg == settings::MINIMIZED_ARG) {
+                    let _ = window.minimize();
+                }
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { .. } = event {

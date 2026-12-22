@@ -18,6 +18,7 @@ import {
   readExtraIpRows,
   restoreInterface,
   restorePreflightError,
+  type ExtraIp,
 } from "./ipProfileService";
 import { adapterLabel, appendProfileLog, startProfileLogOperation } from "./profileLog";
 
@@ -65,6 +66,18 @@ export function addExtraIpRow(containerId: string = EXTRA_IP_LIST_ID): HTMLEleme
   container.appendChild(row);
   refreshIcons();
   return row;
+}
+
+/** Replaces the manager's alias-IP rows with the given ones. */
+export function setExtraIpRows(extraIps: ExtraIp[], containerId: string = EXTRA_IP_LIST_ID): void {
+  document.getElementById(containerId)?.replaceChildren();
+  for (const extra of extraIps) {
+    const row = addExtraIpRow(containerId);
+    const ip = row?.querySelector<HTMLInputElement>('input[data-role="extra-ip"]');
+    const mask = row?.querySelector<HTMLInputElement>('input[data-role="extra-mask"]');
+    if (ip) ip.value = extra.ip;
+    if (mask) mask.value = extra.mask ?? "";
+  }
 }
 
 /** Removal runs through one delegated listener; rows come and go freely. */

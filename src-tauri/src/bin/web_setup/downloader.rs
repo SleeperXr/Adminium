@@ -62,10 +62,21 @@ pub async fn download_and_verify_latest(
     // would soon be wrong.
     let exe_dir = updater_core::get_executable_dir();
     let target_path = exe_dir.join(updater_core::APP_EXE_NAME);
+    // An installed version is only replaced by a verified download.
+    let new_path = target_path.with_extension("exe.new");
 
-    if download_file_with_progress(client, &download_url, &target_path).await? {
+    if download_file_with_progress(client, &download_url, &new_path).await? {
         println!("\x1b[36mVerifiziere SHA-256 Integrität...\x1b[0m");
-        if updater_core::verify_sha256_async(&target_path, &manifest.sha256).await {
+        if updater_core::verify_sha256_async(&new_path, &manifest.sha256).await {
+            if let Err(e) = tokio::fs::rename(&new_path, &target_path).await {
+                let _ = tokio::fs::remove_file(&new_path).await;
+                println!(
+                    "\x1b[31m❌ {} konnte nicht ersetzt werden ({}). Bitte das laufende Programm beenden und erneut versuchen.\x1b[0m",
+                    updater_core::APP_EXE_NAME,
+                    e
+                );
+                return Ok(false);
+            }
             println!("\x1b[32m✓ Verifikation erfolgreich! Starte Anwendung...\x1b[0m");
             updater_core::spawn_detached_process(&target_path)?;
             Ok(true)
@@ -73,7 +84,7 @@ pub async fn download_and_verify_latest(
             println!(
                 "\x1b[31m❌ Sicherheitsfehler: SHA-256 Prüfsumme stimmt nicht überein!\x1b[0m"
             );
-            let _ = tokio::fs::remove_file(&target_path).await;
+            let _ = tokio::fs::remove_file(&new_path).await;
             Ok(false)
         }
     } else {

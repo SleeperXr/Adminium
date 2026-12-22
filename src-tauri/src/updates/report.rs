@@ -61,18 +61,7 @@ pub struct UpdateReportGenerator;
 
 impl UpdateReportGenerator {
     pub fn evaluate_risk_level(ctx: RiskEvaluationContext<'_>) -> RiskAssessment {
-        if ctx.eol_status == "EOL" {
-            if ctx.esu_active {
-                return RiskAssessment {
-                    risk_level: "MODERAT (EOL-ESU)",
-                    risk_bg: "#17a2b8",
-                    risk_text: format!(
-                        "INFO: System ({}) ist EOL ({}), aber durch ESU geschützt.",
-                        ctx.eol_friendly, ctx.eol_date_str
-                    ),
-                    compliance_status: "Bedingt Erfüllt (ESU)",
-                };
-            }
+        if ctx.eol_status == "EOL" && !ctx.esu_active {
             return RiskAssessment {
                 risk_level: "KRITISCH (EOL)",
                 risk_bg: "#6f42c1",
@@ -84,8 +73,19 @@ impl UpdateReportGenerator {
             };
         }
 
-        if ctx.eol_status == "SOON" {
-            return RiskAssessment {
+        // Missing critical and important updates outrank a support date that
+        // is only close, or covered by ESU; the date is then added to the text.
+        let lifecycle = match ctx.eol_status {
+            "EOL" => Some(RiskAssessment {
+                risk_level: "MODERAT (EOL-ESU)",
+                risk_bg: "#17a2b8",
+                risk_text: format!(
+                    "INFO: System ({}) ist EOL ({}), aber durch ESU geschützt.",
+                    ctx.eol_friendly, ctx.eol_date_str
+                ),
+                compliance_status: "Bedingt Erfüllt (ESU)",
+            }),
+            "SOON" => Some(RiskAssessment {
                 risk_level: "WARNUNG (BALD EOL)",
                 risk_bg: "#fd7e14",
                 risk_text: format!(
@@ -93,14 +93,19 @@ impl UpdateReportGenerator {
                     ctx.eol_friendly, ctx.eol_date_str
                 ),
                 compliance_status: "Gefährdet (Lifecycle)",
-            };
-        }
+            }),
+            _ => None,
+        };
+        let with_lifecycle = |text: &str| match &lifecycle {
+            Some(l) => format!("{text} {}", l.risk_text),
+            None => text.to_string(),
+        };
 
         if ctx.critical_count > 0 {
             return RiskAssessment {
                 risk_level: "KRITISCH",
                 risk_bg: "#dc3545",
-                risk_text: "Sofortiger Handlungsbedarf: Ransomware- und Remote-Code-Execution (RCE) Vektoren sind offen.".to_string(),
+                risk_text: with_lifecycle("Sofortiger Handlungsbedarf: Ransomware- und Remote-Code-Execution (RCE) Vektoren sind offen."),
                 compliance_status: "Nicht erfüllt (DSGVO-Risiko)",
             };
         }
@@ -109,10 +114,15 @@ impl UpdateReportGenerator {
             return RiskAssessment {
                 risk_level: "HOCH",
                 risk_bg: "#fd7e14",
-                risk_text: "Erhöhtes Risiko: Privilegien-Eskalation und mögliche Datenabflüsse."
-                    .to_string(),
+                risk_text: with_lifecycle(
+                    "Erhöhtes Risiko: Privilegien-Eskalation und mögliche Datenabflüsse.",
+                ),
                 compliance_status: "Gefährdet",
             };
+        }
+
+        if let Some(lifecycle) = lifecycle {
+            return lifecycle;
         }
 
         if ctx.total_missing > 0 {
@@ -262,16 +272,7 @@ impl UpdateReportGenerator {
         );
 
         let now = get_current_date();
-        let current_time = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let hour = (current_time / 3600) % 24;
-        let minute = (current_time / 60) % 60;
-        let check_date_str = format!(
-            "{:02}.{:02}.{} | {:02}:{:02}",
-            now.2, now.1, now.0, hour, minute
-        );
+        let check_date_str = chrono::Local::now().format("%d.%m.%Y | %H:%M").to_string();
         let doc_id = format!("SR{:02}{:02}{:02}", now.0 % 100, now.1, now.2);
 
         format!(

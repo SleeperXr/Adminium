@@ -10,7 +10,7 @@
 
 import { escapeHtml } from "../../utils/html";
 import { loadProfileStore } from "../network/ipProfileService";
-import { calculateSuggestedGateway, calculateSuggestedIp } from "../network/profileForm";
+import { suggestFromCidr } from "../network/profileForm";
 
 /** Splits a favourite such as "192.168.100.0/24" into widget field values. */
 export function favoriteToWidgetValues(favorite: string): {
@@ -18,15 +18,9 @@ export function favoriteToWidgetValues(favorite: string): {
   mask: string;
   gateway: string;
 } {
-  const [base, prefix] = favorite.trim().split("/");
-  const baseIp = (base || "").trim();
-  return {
-    ip: calculateSuggestedIp(baseIp),
-    // A bare prefix is accepted by the shared validation and the backend, so
-    // any prefix works rather than only /8, /16 and /24.
-    mask: (prefix || "24").trim(),
-    gateway: calculateSuggestedGateway(baseIp) || "",
-  };
+  const { ip, prefix, gateway } = suggestFromCidr(favorite);
+  // A bare prefix is accepted by the shared validation and the backend.
+  return { ip, mask: `${prefix}`, gateway };
 }
 
 function renderFavoriteCard(favorite: string): string {

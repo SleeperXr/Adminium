@@ -5,8 +5,9 @@
 //!
 //! ## Update Sequence
 //! 1. **`check_app_update`**: Fetches `latest.json` of the newest GitHub release and compares version using `is_newer_version`.
-//! 2. **`start_app_update`**: Streams binary download into a `.new` file with progress events.
-//! 3. **`finalize_app_update`**: Swaps running executable and spawns new binary with `--cleanup-old`.
+//! 2. **`start_app_update`**: Streams binary download into a `.new` file with progress events,
+//!    verifies its hash and only then swaps it with the running EXE.
+//! 3. **`finalize_app_update`**: Spawns the new binary with `--cleanup-old`.
 //! 4. **`adopt_canonical_name_after_update`**: The new binary renames itself to `Adminium.exe`.
 
 use crate::updater_core;
@@ -110,20 +111,16 @@ pub async fn start_app_update(
         .map_err(|e| e.to_string())?;
 
     let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let old_exe = current_exe.with_extension("exe.old");
-
-    // Rename current running executable to release the file lock on Windows.
-    if old_exe.exists() {
-        let _ = fs::remove_file(&old_exe);
-    }
-    fs::rename(&current_exe, &old_exe)
-        .map_err(|e| format!("Konnte laufende Exe nicht umbenennen: {}", e))?;
+    // The running EXE keeps its name until the new one is complete and
+    // verified: closing the app or losing power during the download must not
+    // leave the user without a program file.
+    let new_exe = current_exe.with_extension("exe.new");
 
     let download_url = format!("{}/{}", updater_core::BASE_URL, filename);
     let download_opts = updater_core::DownloadOptions {
         client: &client,
         url: &download_url,
-        target_path: &current_exe,
+        target_path: &new_exe,
     };
 
     // Download with progress events
@@ -146,18 +143,17 @@ pub async fn start_app_update(
     .await;
 
     if let Err(err) = res {
-        // Restore the old executable if download failed
-        let _ = fs::rename(&old_exe, &current_exe);
         return Err(format!("Download fehlgeschlagen: {}", err));
     }
 
     // Verify SHA-256 integrity
-    if !updater_core::verify_sha256(&current_exe, &sha256) {
-        let _ = fs::remove_file(&current_exe);
-        let _ = fs::rename(&old_exe, &current_exe);
+    if !updater_core::verify_sha256_async(&new_exe, &sha256).await {
+        let _ = fs::remove_file(&new_exe);
         return Err("Sicherheitsfehler: SHA-256 Prüfsumme der heruntergeladenen Datei stimmt nicht überein!".to_string());
     }
 
+    let old_exe = updater_core::swap_in_new_exe(&current_exe, &new_exe)
+        .map_err(|e| format!("Konnte die neue Version nicht einsetzen: {}", e))?;
     Ok(old_exe.to_string_lossy().to_string())
 }
 

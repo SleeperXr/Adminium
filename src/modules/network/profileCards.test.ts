@@ -13,7 +13,8 @@ import {
 import * as service from "./ipProfileService";
 import * as profileForm from "./profileForm";
 
-vi.mock("./ipProfileService", () => ({
+vi.mock("./ipProfileService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./ipProfileService")>()),
   addFavorite: vi.fn(() => Promise.resolve()),
   removeFavorite: vi.fn(() => Promise.resolve()),
   removeHistoryEntry: vi.fn(() => Promise.resolve()),
@@ -23,6 +24,7 @@ vi.mock("./ipProfileService", () => ({
 
 vi.mock("./profileForm", () => ({
   applyCidrToProfileForm: vi.fn(),
+  applyStaticValuesToForm: vi.fn(),
 }));
 
 vi.mock("lucide", () => ({
@@ -99,6 +101,24 @@ describe("profileCards Module", () => {
 
       expect(profileForm.applyCidrToProfileForm).toHaveBeenCalledWith("192.168.1.100/24");
     });
+  });
+
+  it("restores a history entry with its own mask and gateway", () => {
+    applyHistoryValue("10.20.1.5 / 255.255.252.0, Gateway 10.20.0.1, DNS 10.20.0.2 (Statisch)");
+
+    expect(profileForm.applyStaticValuesToForm).toHaveBeenCalledWith({
+      ip: "10.20.1.5",
+      mask: "255.255.252.0",
+      gateway: "10.20.0.1",
+      dns1: "10.20.0.2",
+      dns2: "",
+    });
+    expect(profileForm.applyCidrToProfileForm).not.toHaveBeenCalled();
+  });
+
+  it("keeps the mask of an entry from an older version", () => {
+    applyHistoryValue("10.20.1.5 / 255.255.252.0 (Statisch)");
+    expect(profileForm.applyCidrToProfileForm).toHaveBeenCalledWith("10.20.1.5/22");
   });
 
   describe("renderHistoryCards", () => {
