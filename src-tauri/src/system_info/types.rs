@@ -23,7 +23,8 @@ pub struct DiskInfo {
     pub free: String,
     pub used: String,
     pub percent: f64,
-    pub smart_ok: bool,
+    /// `None` when the disk reports no health state.
+    pub smart_ok: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -99,7 +100,7 @@ pub struct SecurityInfoResponse {
     pub model: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct DiskDeviceLive {
     pub index: u32,
     pub drive_letter: String,

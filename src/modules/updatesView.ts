@@ -36,6 +36,19 @@ export function formatMissingUpdates(missingArr: any[]): string {
   return missingText;
 }
 
+/** Says how current the offline result is; the search only reads the local cache. */
+export function formatSearchAge(lastOnlineSearch: string | null | undefined, now = new Date()) {
+  const date = lastOnlineSearch ? new Date(lastOnlineSearch) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return "⚠️ Windows hat noch nicht erfolgreich online nach Updates gesucht. Das Ergebnis kann unvollständig sein.";
+  }
+  const days = Math.floor((now.getTime() - date.getTime()) / 86_400_000);
+  const stand = `Stand der letzten Online-Suche von Windows: ${date.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}`;
+  return days >= 7
+    ? `⚠️ ${stand}. Das ist ${days} Tage her, bitte zuerst in den Windows-Einstellungen nach Updates suchen.`
+    : `${stand}.`;
+}
+
 export function formatHistoryUpdates(historyArr: any[]): string {
   if (!historyArr || historyArr.length === 0) {
     return "Keine Einträge vorhanden.";
@@ -74,6 +87,23 @@ function updateSummaryCards(summary: any) {
     cardEngine.textContent = "Abgeschlossen";
     cardEngine.style.color = "var(--success)";
   }
+}
+
+function showSearchFailed(errors: string[]) {
+  const setText = (id: string, text: string, color?: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    if (color) el.style.color = color;
+  };
+  setText("updates-card-critical", "?", "var(--warning)");
+  setText("updates-card-missing", "?", "var(--warning)");
+  setText("updates-card-engine", "Fehlgeschlagen", "var(--danger)");
+  setText("updates-status-label", "Update-Suche fehlgeschlagen.");
+  setText(
+    "updates-missing-list",
+    `[FEHLER] Die Suche nach fehlenden Updates ist fehlgeschlagen. Ob das System aktuell ist, ist nicht bekannt.\n\n${errors.join("\n")}`
+  );
 }
 
 function resetScanUI() {
@@ -144,14 +174,18 @@ export async function startUpdatesScan(): Promise<void> {
       throw new Error("Keine Rückmeldung vom Windows Update Dienst.");
     }
 
-    latestUpdatesData = result;
-    updateSummaryCards(result.summary || {});
-
-    if (statusLabel) statusLabel.textContent = "Scan abgeschlossen.";
-    if (reportBtn) reportBtn.disabled = false;
-
-    if (missingList) {
-      missingList.textContent = formatMissingUpdates(result.missingUpdates || []);
+    if (result.searchFailed) {
+      // Without a search result neither "aktuell" nor a report would be true.
+      latestUpdatesData = null;
+      showSearchFailed(result.errors || []);
+    } else {
+      latestUpdatesData = result;
+      updateSummaryCards(result.summary || {});
+      if (statusLabel) statusLabel.textContent = "Scan abgeschlossen.";
+      if (reportBtn) reportBtn.disabled = false;
+      if (missingList) {
+        missingList.textContent = `${formatSearchAge(result.lastOnlineSearch)}\n\n${formatMissingUpdates(result.missingUpdates || [])}`;
+      }
     }
     if (historyList) {
       historyList.textContent = formatHistoryUpdates(result.installedUpdates || []);

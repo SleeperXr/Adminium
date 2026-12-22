@@ -206,14 +206,6 @@ export function initLiveMonitorControls(): void {
   initStressController();
 }
 
-export function updateDisksLiveTelemetry(_disks: any[]): void {
-  // Disks metric polling removed from live view
-}
-
-export function updateNetworkLiveTelemetry(_adapters: any[], _data: any): void {
-  // Network metric polling removed from live view
-}
-
 export function updateStaticSidebarReadouts(
   cpuVal: number,
   ramVal: number,
@@ -388,10 +380,10 @@ export function startVitalStatsPolling(
         const stats: any = await invoke("get_vital_stats");
         data = {
           cpu_usage: stats.cpu_usage || 0,
-          cpu_temp: 45.0,
+          cpu_temp: 0,
           ram_percent: stats.ram_percent || 0,
-          ram_used_gb: (stats.ram_percent || 0) * 0.16,
-          ram_total_gb: 16,
+          ram_used_gb: 0,
+          ram_total_gb: 0,
           gpu_usage: parseInt(`${stats.gpu_usage}`.replace("%", ""), 10) || 0,
           gpu_temp: parseInt(`${stats.gpu_temp}`.replace("°C", ""), 10) || 0,
           gpu_name: "Grafikkarte",
@@ -433,9 +425,6 @@ export function startVitalStatsPolling(
       pushSample(metricSamples.ram, ramVal);
       pushSample(metricSamples.gpu, gpuVal);
       pushSample(metricSamples.vram, vramVal);
-
-      updateDisksLiveTelemetry(data.disks);
-      updateNetworkLiveTelemetry(lastSysInfoData?.adapters, data);
 
       if (!hasLoggedFirstVitalStats) {
         hasLoggedFirstVitalStats = true;

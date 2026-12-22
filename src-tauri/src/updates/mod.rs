@@ -60,6 +60,18 @@ $allHistory = @()
 $missingUpdates = @()
 $scriptErrors = @()
 
+$searchFailed = $true
+$lastOnlineSearch = $null
+
+# The search below only reads the local cache, so its result is as old as the
+# last online search of Windows itself.
+try {
+    $lastSuccess = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastSearchSuccessDate
+    if ($lastSuccess -is [datetime] -and $lastSuccess.Year -gt 2000) {
+        $lastOnlineSearch = [datetime]::SpecifyKind($lastSuccess, [DateTimeKind]::Utc).ToString("o")
+    }
+} catch {}
+
 $searcher = $null
 try {
     $session = New-Object -ComObject Microsoft.Update.Session -ErrorAction Stop
@@ -100,6 +112,7 @@ if ($null -ne $searcher) {
                 }
                 $missingUpdates += New-Object PSObject -Property $obj
             }
+            $searchFailed = $false
         }
     } catch {
         $scriptErrors += "WUA Search failed: $($_.Exception.Message)"
@@ -152,6 +165,8 @@ $payload = @{
     }
     missingUpdates   = $missingUpdates
     installedUpdates = $installedUpdates
+    searchFailed     = $searchFailed
+    lastOnlineSearch = $lastOnlineSearch
     errors           = $scriptErrors
 }
 

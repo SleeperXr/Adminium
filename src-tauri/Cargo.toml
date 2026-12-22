@@ -69,6 +69,9 @@ windows = { version = "0.61", features = [
     # Vendor-neutral GPU telemetry (DXGI adapters, GPU performance counters, D3DKMT temperature)
     "Win32_Graphics_Dxgi",
     "Win32_System_Performance",
+    # Network counters per interface (GetIfTable2)
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
     "Wdk_Graphics_Direct3D"
 ] }
 windows-sys = { version = "0.59", features = [

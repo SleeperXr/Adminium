@@ -195,8 +195,13 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_mtime() {
-        assert_eq!(utils::parse_mtime(""), 0.0);
+    fn filetime_is_converted_to_unix_seconds() {
+        assert_eq!(utils::filetime_to_unix_secs(0), 0.0);
+        // 2024-01-01T00:00:00Z
+        assert_eq!(
+            utils::filetime_to_unix_secs(133_485_408_000_000_000),
+            1_704_067_200.0
+        );
     }
 
     #[test]

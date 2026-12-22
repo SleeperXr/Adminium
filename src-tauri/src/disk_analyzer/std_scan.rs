@@ -1,7 +1,7 @@
 use super::types::{ScanBackend, TempNode};
 use super::utils::{
     get_allocated_size, get_cluster_size, get_extension_from_name, get_file_index, get_link_target,
-    is_cloud_placeholder, logical_to_allocated, parse_mtime,
+    is_cloud_placeholder, logical_to_allocated,
 };
 use std::collections::HashMap;
 use std::path::Path;
@@ -66,13 +66,13 @@ pub fn scan_single_entry(
         } else {
             logical_to_allocated(logical, cluster_size)
         };
-        let mtime_str = sym_meta
+        let mtime = sym_meta
             .modified()
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs_f64().to_string())
+            .map(|d| d.as_secs_f64())
             .unwrap_or_default();
-        (logical, alloc, parse_mtime(&mtime_str))
+        (logical, alloc, mtime)
     };
 
     let extension = if is_dir {

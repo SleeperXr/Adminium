@@ -58,8 +58,15 @@ export function renderDisksCards(disks: any[]): void {
     card.className = "card system-card disk-info-card";
     card.id = `disk-card-${disk.drive.replace(":", "")}`;
 
-    const smartText = disk.smart_ok ? "GUT (OK)" : "WARNUNG";
-    const smartColorClass = disk.smart_ok ? "row-value highlight-value" : "row-value text-error";
+    let smartText = "Nicht geprüft";
+    let smartColorClass = "row-value";
+    if (disk.smart_ok === true) {
+      smartText = "GUT (OK)";
+      smartColorClass = "row-value highlight-value";
+    } else if (disk.smart_ok === false) {
+      smartText = "WARNUNG";
+      smartColorClass = "row-value text-error";
+    }
 
     const percent = disk.percent;
     let diskColor = "var(--success)";

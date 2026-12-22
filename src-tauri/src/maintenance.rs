@@ -81,6 +81,72 @@ fn log_payload(task_id: &str, line: &str, finished: bool) -> LogPayload {
     }
 }
 
+/// Decodes one line of console output. `sfc` writes UTF-16, everything else
+/// uses the OEM code page. Splitting UTF-16 at the byte `\n` leaves the second
+/// byte of the line break at the start of the next line.
+fn decode_console_line(bytes: &[u8]) -> String {
+    if !bytes.contains(&0) {
+        return crate::portable::decode_oem_to_utf8(bytes)
+            .trim()
+            .to_string();
+    }
+    let bytes = bytes.strip_prefix(&[0]).unwrap_or(bytes);
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    String::from_utf16_lossy(&units)
+        .trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}' || c == '\0')
+        .to_string()
+}
+
+/// Runs one command of a longer sequence, streams its output into the log and
+/// returns the exit code.
+#[cfg(target_os = "windows")]
+pub(crate) fn run_logged_command(app: &AppHandle, task_id: &str, cmd: &str) -> Result<i32, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    // raw_arg: cmd.exe has to see the quotes of `cmd` unchanged.
+    let mut child = Command::new("cmd.exe")
+        .arg("/C")
+        .raw_arg(cmd)
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    stream_child_output(app, task_id, &mut child, "    > ");
+    let status = child.wait().map_err(|e| e.to_string())?;
+    Ok(status.code().unwrap_or(-1))
+}
+
+/// Runs the given reset steps. Returns false when the update cache could not be
+/// deleted; `net stop`/`net start` also report an error for a service that is
+/// already in the wanted state, so their exit codes are only shown.
+#[cfg(target_os = "windows")]
+pub(crate) fn run_wu_reset_steps(
+    app: &AppHandle,
+    task_id: &str,
+    steps: &[(&'static str, &'static str)],
+) -> bool {
+    let mut cache_deleted = true;
+    for (desc, cmd) in steps {
+        emit_log(app, task_id, &format!("→ {}", desc));
+        let result = run_logged_command(app, task_id, cmd);
+        if *cmd == DELETE_SOFTWARE_DISTRIBUTION && result != Ok(0) {
+            cache_deleted = false;
+        }
+        let line = match result {
+            Ok(0) => format!("  ✅ OK: {}", desc),
+            Ok(code) => format!("  ⚠️ Warnung: {} (Exit Code: {})", desc, code),
+            Err(e) => format!("  ❌ Fehler: {}", e),
+        };
+        emit_log(app, task_id, &line);
+    }
+    cache_deleted
+}
+
 fn stream_child_output(
     app: &AppHandle,
     task_id: &str,
@@ -90,9 +156,7 @@ fn stream_child_output(
     if let Some(stdout) = child.stdout.take() {
         let reader = BufReader::new(stdout);
         for line_bytes in reader.split(b'\n').flatten() {
-            let line_str = crate::portable::decode_oem_to_utf8(&line_bytes)
-                .trim()
-                .to_string();
+            let line_str = decode_console_line(&line_bytes);
             if !line_str.is_empty() {
                 emit_log(app, task_id, &format!("{}{}", prefix, line_str));
             }
@@ -102,9 +166,7 @@ fn stream_child_output(
     if let Some(stderr) = child.stderr.take() {
         let reader = BufReader::new(stderr);
         for line_bytes in reader.split(b'\n').flatten() {
-            let line_str = crate::portable::decode_oem_to_utf8(&line_bytes)
-                .trim()
-                .to_string();
+            let line_str = decode_console_line(&line_bytes);
             if !line_str.is_empty() {
                 emit_log(app, task_id, &format!("Err: {}{}", prefix, line_str));
             }
@@ -123,6 +185,10 @@ pub fn resolve_maintenance_command(task_id: &str) -> Option<&'static str> {
     }
 }
 
+/// `rd` returns 0 even when locked files remain, so the folder is checked.
+const DELETE_SOFTWARE_DISTRIBUTION: &str =
+    "rd /s /q %systemroot%\\SoftwareDistribution & if exist %systemroot%\\SoftwareDistribution (exit 1) else (exit 0)";
+
 pub fn get_wu_reset_steps() -> Vec<(&'static str, &'static str)> {
     vec![
         (
@@ -131,7 +197,7 @@ pub fn get_wu_reset_steps() -> Vec<(&'static str, &'static str)> {
         ),
         (
             "SoftwareDistribution wird gelöscht...",
-            "rd /s /q %systemroot%\\SoftwareDistribution",
+            DELETE_SOFTWARE_DISTRIBUTION,
         ),
         (
             "Dienste starten (wuauserv, bits, cryptsvc)...",
@@ -165,47 +231,12 @@ fn execute_wu_reset_task(app: AppHandle, task_id: String) {
     std::thread::spawn(move || {
         #[cfg(target_os = "windows")]
         {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x08000000;
-
-            for (desc, cmd) in get_wu_reset_steps() {
-                emit_log(&app, &task_id, &format!("→ {}", desc));
-
-                let mut child = match Command::new("cmd.exe")
-                    .args(["/C", cmd])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .stdout(Stdio::piped())
-                    .stderr(Stdio::piped())
-                    .spawn()
-                {
-                    Ok(c) => c,
-                    Err(e) => {
-                        emit_log(&app, &task_id, &format!("  ❌ Fehler: {}", e));
-                        continue;
-                    }
-                };
-
-                stream_child_output(&app, &task_id, &mut child, "    > ");
-                let status = child.wait();
-                let code = status.map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
-                let status_marker = if code == 0 {
-                    "✅ OK"
-                } else {
-                    "⚠️ Warnung"
-                };
-                emit_log(
-                    &app,
-                    &task_id,
-                    &format!("  {}: {} (Exit Code: {})", status_marker, desc, code),
-                );
-            }
-
-            emit_log_finished(
-                &app,
-                &task_id,
-                "Fertig: Windows Update Reset abgeschlossen.",
-                true,
-            );
+            let line = if run_wu_reset_steps(&app, &task_id, &get_wu_reset_steps()) {
+                "Fertig: Windows Update Reset abgeschlossen."
+            } else {
+                "Windows Update Reset unvollständig: SoftwareDistribution konnte nicht vollständig gelöscht werden. Bitte neu starten und erneut versuchen."
+            };
+            emit_log_finished(&app, &task_id, line, true);
         }
         #[cfg(not(target_os = "windows"))]
         {
@@ -229,6 +260,21 @@ mod tests {
 
         let done = serde_json::to_value(log_payload("dism", "Fertig. Code: 0", true)).unwrap();
         assert_eq!(done["finished"], serde_json::Value::Bool(true));
+    }
+
+    #[test]
+    fn utf16_output_of_sfc_is_readable() {
+        let bytes: Vec<u8> = "Überprüfung 10 %\r\nFertig\r\n"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let lines: Vec<String> = bytes
+            .split(|b| *b == b'\n')
+            .map(decode_console_line)
+            .filter(|line| !line.is_empty())
+            .collect();
+        assert_eq!(lines, vec!["Überprüfung 10 %", "Fertig"]);
+        assert_eq!(decode_console_line(b"  plain text\r"), "plain text");
     }
 
     #[test]

@@ -103,69 +103,13 @@ pub fn get_extension_from_name(name: &str) -> String {
         .unwrap_or_default()
 }
 
-pub fn parse_date_parts(nums: &[i32], mtime_str: &str) -> (i32, u32, u32) {
-    if nums.len() < 3 {
-        return (1970, 1, 1);
-    }
-    if nums[0] > 1000 {
-        return (nums[0], nums[1] as u32, nums[2] as u32);
-    }
-    let is_us_format =
-        mtime_str.contains('/') || mtime_str.contains("AM") || mtime_str.contains("PM");
-    let year = if nums[2] < 100 {
-        2000 + nums[2]
-    } else {
-        nums[2]
-    };
-    if is_us_format {
-        (year, nums[0] as u32, nums[1] as u32)
-    } else {
-        (year, nums[1] as u32, nums[0] as u32)
-    }
-}
-
-pub fn parse_mtime(mtime_str: &str) -> f64 {
-    if mtime_str.is_empty() {
+/// Seconds since the Unix epoch for a FILETIME (100 ns steps since 1601), 0 if unset.
+pub fn filetime_to_unix_secs(filetime: i64) -> f64 {
+    const SECS_1601_TO_1970: f64 = 11_644_473_600.0;
+    if filetime <= 0 {
         return 0.0;
     }
-    let mut parts = mtime_str.split_whitespace();
-    let Some(date_part) = parts.next() else {
-        return 0.0;
-    };
-    let nums: Vec<i32> = date_part
-        .split(['-', '.', '/'])
-        .filter_map(|s| s.parse::<i32>().ok())
-        .collect();
-
-    if nums.len() < 3 {
-        return 0.0;
-    }
-
-    let (year, month, day) = parse_date_parts(&nums, mtime_str);
-
-    let (hour, min, sec) = if let Some(time_part) = parts.next() {
-        let tnums: Vec<u32> = time_part
-            .split(':')
-            .filter_map(|s| s.parse::<u32>().ok())
-            .collect();
-        let mut h = *tnums.first().unwrap_or(&0);
-        let m = *tnums.get(1).unwrap_or(&0);
-        let s = *tnums.get(2).unwrap_or(&0);
-        if let Some(ampm) = parts.next() {
-            if ampm.eq_ignore_ascii_case("PM") && h < 12 {
-                h += 12;
-            } else if ampm.eq_ignore_ascii_case("AM") && h == 12 {
-                h = 0;
-            }
-        }
-        (h, m, s)
-    } else {
-        (0, 0, 0)
-    };
-
-    let days_since_epoch =
-        (year - 1970) as f64 * 365.25 + (month as f64 - 1.0) * 30.44 + (day as f64 - 1.0);
-    days_since_epoch * 86400.0 + hour as f64 * 3600.0 + min as f64 * 60.0 + sec as f64
+    (filetime as f64 / 10_000_000.0 - SECS_1601_TO_1970).max(0.0)
 }
 
 pub fn is_ntfs_volume(root_path: &str) -> bool {

@@ -11,6 +11,7 @@ export interface HeroGraphState {
   dx: number;
   mouseX: number | null;
   mouseY: number | null;
+  threshold?: number | null;
 }
 
 export function drawHeroGraph(
@@ -119,7 +120,22 @@ export function drawHeroGraph(
     ctx.restore();
   }
 
-  // 5. Interactive Hover Tooltip
+  // 5. Threshold Line
+  const threshold = state.threshold ?? null;
+  if (threshold !== null && threshold >= minVal && threshold <= maxVal) {
+    const y = topMargin + plotH - ((threshold - minVal) / range) * plotH;
+    ctx.save();
+    ctx.strokeStyle = "#ff4d4d";
+    ctx.lineWidth = 1 * dpr;
+    ctx.setLineDash([6 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    ctx.moveTo(leftMargin, y);
+    ctx.lineTo(width - rightMargin, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. Interactive Hover Tooltip
   drawTooltip(
     ctx,
     state,

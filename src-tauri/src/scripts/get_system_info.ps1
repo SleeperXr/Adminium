@@ -44,10 +44,12 @@ if ($bootTime) {
 # CPU
 # Only the properties used: the full Win32_Processor instance computes
 # LoadPercentage and friends and costs ~1.1 s instead of ~0.05 s.
-$cpu = Get-CimInstance Win32_Processor -Property Name,NumberOfCores,NumberOfLogicalProcessors
-$cpuName = $cpu.Name
-$physicalCores = $cpu.NumberOfCores
-$logicalCores = $cpu.NumberOfLogicalProcessors
+# One instance per socket, so the cores of all processors are added up.
+$cpus = @(Get-CimInstance Win32_Processor -Property Name,NumberOfCores,NumberOfLogicalProcessors)
+$cpuName = $cpus[0].Name
+if ($cpus.Count -gt 1) { $cpuName = "$($cpus.Count) x $cpuName" }
+$physicalCores = ($cpus | Measure-Object -Property NumberOfCores -Sum).Sum
+$logicalCores = ($cpus | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum
 
 # RAM
 $totalRAM = $comp.TotalPhysicalMemory
@@ -113,16 +115,47 @@ if ($gpus.Count -eq 0) {
 
 # Disks
 $disks = @()
-$predictFailures = @()
-if ($isAdmin) {
-    $predict = Get-CimInstance -Namespace root\wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction SilentlyContinue
-    if ($predict) {
-        foreach ($p in $predict) {
-            if ($p.PredictFailure) { $predictFailures += $true }
-        }
+
+# Health per physical disk number: $true = healthy, $false = warning or failing.
+# Disks that report nothing stay out of the table and are shown as not checked.
+$healthByDisk = @{}
+foreach ($pd in @(Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_PhysicalDisk)) {
+    if ("$($pd.DeviceId)" -match '^\d+$' -and @(0, 1, 2) -contains [int]$pd.HealthStatus) {
+        $healthByDisk[[int]$pd.DeviceId] = ([int]$pd.HealthStatus -eq 0)
     }
 }
-$smartGlobalOk = ($predictFailures.Count -eq 0)
+if ($isAdmin) {
+    $diskByPnp = @{}
+    foreach ($dd in @(Get-CimInstance Win32_DiskDrive -Property Index,PNPDeviceID)) {
+        if ($dd.PNPDeviceID) { $diskByPnp[$dd.PNPDeviceID] = [int]$dd.Index }
+    }
+    foreach ($p in @(Get-CimInstance -Namespace root/wmi -ClassName MSStorageDriver_FailurePredictStatus)) {
+        # InstanceName is the PNP device id plus a counter such as "_0".
+        $pnp = "$($p.InstanceName)" -replace '_\d+$', ''
+        if (-not $diskByPnp.ContainsKey($pnp)) { continue }
+        $number = $diskByPnp[$pnp]
+        if ($p.PredictFailure) { $healthByDisk[$number] = $false }
+        elseif (-not $healthByDisk.ContainsKey($number)) { $healthByDisk[$number] = $true }
+    }
+}
+
+# The partition id is localised ("Disk #0, Partition #1"), only its number counts.
+$disksByLetter = @{}
+foreach ($link in @(Get-CimInstance Win32_LogicalDiskToPartition)) {
+    $letter = $link.Dependent.DeviceID
+    if ($letter -and "$($link.Antecedent.DeviceID)" -match '#(\d+)') {
+        $disksByLetter[$letter] = @($disksByLetter[$letter] | Where-Object { $null -ne $_ }) + [int]$Matches[1]
+    }
+}
+
+function Get-DriveHealth {
+    param([string]$Letter)
+    $states = @($disksByLetter[$Letter] | Where-Object { $null -ne $_ } | ForEach-Object { $healthByDisk[$_] })
+    if ($states.Count -eq 0) { return $null }
+    if ($states -contains $false) { return $false }
+    if ($states -contains $null) { return $null }
+    return $true
+}
 
 $logicalDisks = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3"
 if ($logicalDisks) {
@@ -143,7 +176,7 @@ if ($logicalDisks) {
             free = "$freeGB GB"
             used = "$usedGB GB"
             percent = [double]$pct
-            smart_ok = $smartGlobalOk
+            smart_ok = Get-DriveHealth $d.DeviceID
         }
     }
 }
@@ -181,7 +214,7 @@ if ($netConfigs) {
         if ($ipv4) {
             $configuredIndices += $nc.InterfaceIndex
             $adapter = $adapterByIdx[[int]$nc.InterfaceIndex]
-            $speed = if ($adapter -and $adapter.Speed) { [math]::Round($adapter.Speed / 1MB) } else { 0 }
+            $speed = if ($adapter -and $adapter.Speed) { [math]::Round($adapter.Speed / 1e6) } else { 0 }
             
             $adapters += @{
                 name = if ($adapter -and $adapter.NetConnectionID) { $adapter.NetConnectionID } else { $nc.Description }
@@ -201,7 +234,7 @@ $allActiveAdapters = @($netAdapters | Where-Object { $_.NetEnabled -eq $true })
 if ($allActiveAdapters) {
     foreach ($ad in $allActiveAdapters) {
         if ($configuredIndices -notcontains $ad.InterfaceIndex -and $ad.NetConnectionID -and $ad.Description -notmatch "WAN Miniport|Kernel Debug|Bluetooth|Direct Virtual") {
-            $speed = if ($ad.Speed) { [math]::Round($ad.Speed / 1MB) } else { 1000 }
+            $speed = if ($ad.Speed) { [math]::Round($ad.Speed / 1e6) } else { 0 }
             $adapters += @{
                 name = $ad.NetConnectionID
                 description = if ($ad.Description) { $ad.Description } else { "" }

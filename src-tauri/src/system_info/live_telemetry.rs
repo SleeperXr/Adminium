@@ -1,100 +1,19 @@
 //! # High-Frequency Live Telemetry Engine
 //!
-//! Provides Win32 64-bit NDIS 6+ Network I/O (`GetIfTable2`), Disk Performance IOCTLs,
-//! CPU utilization sampling, and vendor-neutral GPU readings (see `gpu_telemetry`).
+//! Provides Win32 64-bit NDIS 6+ Network I/O (`GetIfTable2`), CPU utilization sampling,
+//! disk load (see `disk_telemetry`) and vendor-neutral GPU readings (see `gpu_telemetry`).
 
 #![allow(non_camel_case_types, clippy::upper_case_acronyms)]
 
-use super::gpu_telemetry;
-use super::types::{
-    DiskDeviceLive, GpuDeviceLive, LiveMonitorData, NetDeviceLive, RamMetrics, VitalStats,
-};
+use super::types::{GpuDeviceLive, LiveMonitorData, NetDeviceLive, RamMetrics, VitalStats};
+use super::{disk_telemetry, gpu_telemetry};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::Instant;
 
 static LAST_CPU_TIME: AtomicU64 = AtomicU64::new(0);
 static LAST_IDLE_TIME: AtomicU64 = AtomicU64::new(0);
-static LAST_SAMPLE_INSTANT: AtomicU64 = AtomicU64::new(0);
-
-#[repr(C)]
-#[derive(Default, Clone, Copy, Debug)]
-pub struct DISK_PERFORMANCE {
-    pub bytes_read: i64,
-    pub bytes_written: i64,
-    pub read_time: i64,
-    pub write_time: i64,
-    pub idle_time: i64,
-    pub read_count: u32,
-    pub write_count: u32,
-    pub queue_depth: u32,
-    pub split_count: u32,
-    pub query_time: i64,
-    pub storage_device_number: u32,
-    pub storage_manager_name: [u16; 8],
-}
-
-pub const IOCTL_DISK_PERFORMANCE: u32 = 0x70020;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MIB_IF_ROW2 {
-    pub interface_luid: u64,
-    pub interface_index: u32,
-    pub interface_guid: [u8; 16],
-    pub alias: [u16; 257],
-    pub description: [u16; 257],
-    pub physical_address_length: u32,
-    pub physical_address: [u8; 32],
-    pub flags: u32,
-    pub access_type: u32,
-    pub direction_type: u32,
-    pub connection_type: u32,
-    pub media_type: u32,
-    pub physical_medium_type: u32,
-    pub access_point_type: u32,
-    pub operational_status: u32,
-    pub admin_status: u32,
-    pub media_connect_state: u32,
-    pub network_guid: [u8; 16],
-    pub interface_type: u32,
-    pub in_octets: u64,
-    pub in_ucast_pkts: u64,
-    pub in_nucast_pkts: u64,
-    pub in_discards: u64,
-    pub in_errors: u64,
-    pub in_unknown_protos: u64,
-    pub in_ucast_octets: u64,
-    pub in_multicast_octets: u64,
-    pub in_broadcast_octets: u64,
-    pub out_octets: u64,
-    pub out_ucast_pkts: u64,
-    pub out_nucast_pkts: u64,
-    pub out_discards: u64,
-    pub out_errors: u64,
-    pub out_ucast_octets: u64,
-    pub out_multicast_octets: u64,
-    pub out_broadcast_octets: u64,
-    pub out_qlens: u64,
-}
-
-impl Default for MIB_IF_ROW2 {
-    fn default() -> Self {
-        unsafe { std::mem::zeroed() }
-    }
-}
-
-#[repr(C)]
-pub struct MIB_IF_TABLE2 {
-    pub num_entries: u32,
-    pub table: [MIB_IF_ROW2; 1],
-}
-
-#[cfg(target_os = "windows")]
-#[link(name = "iphlpapi")]
-extern "system" {
-    pub fn GetIfTable2(table: *mut *mut MIB_IF_TABLE2) -> u32;
-    pub fn FreeMibTable(table: *mut std::ffi::c_void);
-}
 
 #[cfg(target_os = "windows")]
 extern "system" {
@@ -176,6 +95,9 @@ struct PERFORMANCE_INFORMATION {
     thread_count: u32,
 }
 
+/// Shown for values the firmware does not report.
+const UNKNOWN: &str = "Unbekannt";
+
 #[derive(Clone, Debug)]
 pub struct RamHardwareDetails {
     pub speed: String,
@@ -223,6 +145,7 @@ fn parse_smbios_type_16(formatted: &[u8], total_slots: &mut u32) {
 #[derive(Default)]
 struct SmbiosRamMetrics {
     total_slots: u32,
+    memory_devices: u32,
     installed_sticks: u32,
     detected_form_factor: String,
     max_speed: u32,
@@ -257,6 +180,7 @@ fn extract_memory_device_speed(formatted: &[u8]) -> u32 {
 
 #[cfg(target_os = "windows")]
 fn parse_smbios_type_17(formatted: &[u8], metrics: &mut SmbiosRamMetrics) {
+    metrics.memory_devices += 1;
     let size_field = formatted
         .get(12..14)
         .map(|b| u16::from_le_bytes([b[0], b[1]]))
@@ -271,10 +195,13 @@ fn parse_smbios_type_17(formatted: &[u8], metrics: &mut SmbiosRamMetrics) {
     if formatted.len() >= 15 && metrics.detected_form_factor.is_empty() {
         metrics.detected_form_factor = match formatted[14] {
             0x09 => "DIMM".to_string(),
-            0x0E => "SODIMM".to_string(),
-            0x0F => "SRIMM".to_string(),
-            0x0B => "RIMM".to_string(),
-            _ => "DIMM".to_string(),
+            0x0B => "Verlötet".to_string(),
+            0x0C => "RIMM".to_string(),
+            0x0D => "SODIMM".to_string(),
+            0x0E => "SRIMM".to_string(),
+            0x0F => "FB-DIMM".to_string(),
+            0x10 => "Die".to_string(),
+            _ => UNKNOWN.to_string(),
         };
     }
 
@@ -336,21 +263,16 @@ fn read_smbios_ram_info() -> Option<RamHardwareDetails> {
     let speed_str = if metrics.max_speed > 0 {
         format!("{} MT/s", metrics.max_speed)
     } else {
-        "3200 MT/s".to_string()
+        UNKNOWN.to_string()
     };
 
-    let total_slots_val =
-        if metrics.total_slots >= metrics.installed_sticks && metrics.total_slots > 0 {
-            metrics.total_slots
-        } else {
-            metrics.installed_sticks.max(2)
-        };
-
-    let slots_str = format!("{} von {}", metrics.installed_sticks, total_slots_val);
+    // Every slot has its own type 17 entry, also when it is empty.
+    let total_slots = metrics.total_slots.max(metrics.memory_devices);
+    let slots_str = format!("{} von {}", metrics.installed_sticks, total_slots);
     let form_factor_str = if !metrics.detected_form_factor.is_empty() {
         metrics.detected_form_factor
     } else {
-        "DIMM".to_string()
+        UNKNOWN.to_string()
     };
 
     Some(RamHardwareDetails {
@@ -370,9 +292,9 @@ pub fn get_ram_hardware_details() -> RamHardwareDetails {
                 }
             }
             RamHardwareDetails {
-                speed: "3200 MT/s".to_string(),
-                slots: "1 von 2".to_string(),
-                form_factor: "DIMM".to_string(),
+                speed: UNKNOWN.to_string(),
+                slots: UNKNOWN.to_string(),
+                form_factor: UNKNOWN.to_string(),
             }
         })
         .clone()
@@ -444,7 +366,7 @@ pub fn get_ram_live_metrics() -> RamMetrics {
     RamMetrics {
         percent: 0.0,
         used_gb: 0.0,
-        total_gb: 16.0,
+        total_gb: 0.0,
         cached_gb: 0.0,
         committed_gb: 0.0,
         commit_limit_gb: 0.0,
@@ -535,117 +457,181 @@ fn nvidia_smi_live_metrics() -> GpuLiveMetrics {
     }
 }
 
-fn utf16_null_terminated_to_string(slice: &[u16]) -> String {
-    let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
-    String::from_utf16_lossy(&slice[..len]).trim().to_string()
+/// Byte counters of one network interface since it came up.
+#[derive(Clone, Debug)]
+struct NetCounters {
+    luid: u64,
+    name: String,
+    alias: Option<String>,
+    link_speed_mbps: u64,
+    is_up: bool,
+    /// Physical adapter, as opposed to VPN, Hyper-V switch or tunnel interfaces.
+    is_hardware: bool,
+    rx_bytes: u64,
+    tx_bytes: u64,
 }
 
-fn parse_network_adapter_row(
-    row: &MIB_IF_ROW2,
+struct NetSample {
+    taken: Instant,
+    bytes_by_luid: HashMap<u64, (u64, u64)>,
+}
+
+static LAST_NET_SAMPLE: Mutex<Option<NetSample>> = Mutex::new(None);
+
+struct NetRates {
+    tx_bytes_sec: u64,
+    rx_bytes_sec: u64,
+    adapter_name: String,
+    adapters: Vec<NetDeviceLive>,
+}
+
+/// Turns two counter readings into rates. The totals only add up physical
+/// adapters, because VPN and vSwitch traffic passes through them a second time.
+fn network_rates(
+    previous: &HashMap<u64, (u64, u64)>,
+    current: &[NetCounters],
     elapsed_secs: f64,
-) -> Option<(NetDeviceLive, u64, u64)> {
-    const SUPPORTED_IF_TYPES: [u32; 4] = [6, 71, 24, 53];
-    if !SUPPORTED_IF_TYPES.contains(&row.interface_type) {
-        return None;
+) -> NetRates {
+    let per_second = |now: u64, before: u64| -> u64 {
+        if elapsed_secs <= 0.0 {
+            return 0;
+        }
+        (now.saturating_sub(before) as f64 / elapsed_secs).round() as u64
+    };
+    let has_hardware = current.iter().any(|c| c.is_hardware && c.is_up);
+
+    let mut rates = NetRates {
+        tx_bytes_sec: 0,
+        rx_bytes_sec: 0,
+        adapter_name: String::new(),
+        adapters: Vec::with_capacity(current.len()),
+    };
+    let mut busiest = None;
+    for counters in current {
+        // An interface seen for the first time has no rate yet.
+        let (rx, tx) = previous
+            .get(&counters.luid)
+            .map(|&(rx, tx)| {
+                (
+                    per_second(counters.rx_bytes, rx),
+                    per_second(counters.tx_bytes, tx),
+                )
+            })
+            .unwrap_or((0, 0));
+
+        if counters.is_up && (counters.is_hardware || !has_hardware) {
+            rates.rx_bytes_sec += rx;
+            rates.tx_bytes_sec += tx;
+            if busiest.map_or(true, |most| rx + tx > most) {
+                busiest = Some(rx + tx);
+                rates.adapter_name = counters.name.clone();
+            }
+        }
+        rates.adapters.push(NetDeviceLive {
+            name: counters.name.clone(),
+            alias: counters.alias.clone(),
+            send_bytes_sec: tx,
+            recv_bytes_sec: rx,
+            link_speed_mbps: counters.link_speed_mbps,
+            is_active: counters.is_up,
+        });
     }
-
-    let desc = utf16_null_terminated_to_string(&row.description);
-    let alias = utf16_null_terminated_to_string(&row.alias);
-    let name = if !alias.is_empty() {
-        alias.clone()
-    } else {
-        desc
-    };
-
-    let is_up = row.operational_status == 1; // IfOperStatusUp
-    let rx_sec = if elapsed_secs > 0.0 {
-        ((row.in_octets as f64) / elapsed_secs).round() as u64
-    } else {
-        0
-    };
-    let tx_sec = if elapsed_secs > 0.0 {
-        ((row.out_octets as f64) / elapsed_secs).round() as u64
-    } else {
-        0
-    };
-
-    let device = NetDeviceLive {
-        name,
-        alias: if !alias.is_empty() { Some(alias) } else { None },
-        send_bytes_sec: tx_sec,
-        recv_bytes_sec: rx_sec,
-        link_speed_mbps: 1000,
-        is_active: is_up,
-    };
-
-    Some((device, rx_sec, tx_sec))
+    if rates.adapter_name.is_empty() {
+        rates.adapter_name = "Kein Netzwerk".to_string();
+    }
+    rates
 }
 
 #[cfg(target_os = "windows")]
-fn collect_live_adapters_from_table(
-    table_ptr: *mut MIB_IF_TABLE2,
-    elapsed_secs: f64,
-) -> (u64, u64, String, Vec<NetDeviceLive>) {
-    let num_entries = unsafe { (*table_ptr).num_entries };
-    let mut adapters_live = Vec::with_capacity(num_entries as usize);
-    let mut total_rx_bytes: u64 = 0;
-    let mut total_tx_bytes: u64 = 0;
-    let mut primary_adapter_name = String::new();
+fn read_network_counters() -> Vec<NetCounters> {
+    use windows::Win32::NetworkManagement::IpHelper::{
+        FreeMibTable, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2,
+    };
+    use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 
-    for i in 0..num_entries {
-        let row = unsafe { *(*table_ptr).table.as_ptr().add(i as usize) };
-        let Some((device, rx_sec, tx_sec)) = parse_network_adapter_row(&row, elapsed_secs) else {
-            continue;
-        };
+    /// Ethernet, WLAN, virtual (WireGuard, TAP) and PPP (mobile, VPN).
+    const SUPPORTED_IF_TYPES: [u32; 4] = [6, 71, 53, 23];
+    const FLAG_HARDWARE: u8 = 0b01;
+    const FLAG_FILTER: u8 = 0b10;
 
-        let has_traffic = rx_sec > 0 || tx_sec > 0;
-        if device.is_active && has_traffic && primary_adapter_name.is_empty() {
-            primary_adapter_name = device.name.clone();
+    fn wide_to_string(text: &[u16]) -> String {
+        let len = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+        String::from_utf16_lossy(&text[..len]).trim().to_string()
+    }
+
+    fn counters_from_row(row: &MIB_IF_ROW2) -> Option<NetCounters> {
+        let flags = row.InterfaceAndOperStatusFlags._bitfield;
+        if !SUPPORTED_IF_TYPES.contains(&row.Type) || flags & FLAG_FILTER != 0 {
+            return None;
         }
-        total_rx_bytes += rx_sec;
-        total_tx_bytes += tx_sec;
-        adapters_live.push(device);
+        let alias = Some(wide_to_string(&row.Alias)).filter(|alias| !alias.is_empty());
+        // Disconnected adapters report u64::MAX as their speed.
+        let bits_per_sec = Some(row.ReceiveLinkSpeed)
+            .filter(|&speed| speed != u64::MAX)
+            .unwrap_or(0);
+        Some(NetCounters {
+            // SAFETY: both members of the union cover the same 64 bits.
+            luid: unsafe { row.InterfaceLuid.Value },
+            name: alias
+                .clone()
+                .unwrap_or_else(|| wide_to_string(&row.Description)),
+            alias,
+            link_speed_mbps: bits_per_sec / 1_000_000,
+            is_up: row.OperStatus == IfOperStatusUp,
+            is_hardware: flags & FLAG_HARDWARE != 0,
+            rx_bytes: row.InOctets,
+            tx_bytes: row.OutOctets,
+        })
     }
 
-    if primary_adapter_name.is_empty() {
-        primary_adapter_name = adapters_live
-            .first()
-            .map(|a| a.name.clone())
-            .unwrap_or_else(|| "Ethernet".to_string());
+    let mut table: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
+    // SAFETY: GetIfTable2 allocates the table; it is only read before FreeMibTable
+    // and holds `NumEntries` rows behind the one-element array.
+    unsafe {
+        if GetIfTable2(&mut table).is_err() || table.is_null() {
+            return Vec::new();
+        }
+        let first_row = std::ptr::addr_of!((*table).Table).cast::<MIB_IF_ROW2>();
+        let rows = std::slice::from_raw_parts(first_row, (*table).NumEntries as usize);
+        let counters = rows.iter().filter_map(counters_from_row).collect();
+        FreeMibTable(table.cast());
+        counters
     }
-
-    (
-        total_tx_bytes,
-        total_rx_bytes,
-        primary_adapter_name,
-        adapters_live,
-    )
 }
 
-pub fn get_network_io_detailed(elapsed_secs: f64) -> (u64, u64, String, Vec<NetDeviceLive>) {
-    #[cfg(target_os = "windows")]
-    {
-        let mut table_ptr: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
-        let ret = unsafe { GetIfTable2(&mut table_ptr) };
-
-        if ret == 0 && !table_ptr.is_null() {
-            let res = collect_live_adapters_from_table(table_ptr, elapsed_secs);
-            unsafe {
-                FreeMibTable(table_ptr as *mut std::ffi::c_void);
-            }
-            return res;
-        }
-    }
-    (0, 0, "Aktiv".to_string(), Vec::new())
+#[cfg(not(target_os = "windows"))]
+fn read_network_counters() -> Vec<NetCounters> {
+    Vec::new()
 }
 
-pub fn get_disk_io_detailed(_elapsed_secs: f64) -> (u64, u64, f64, Vec<DiskDeviceLive>) {
-    (0, 0, 0.0, Vec::new())
+/// Network rates since the previous call; the first call has none and returns 0.
+fn sample_network() -> NetRates {
+    let current = read_network_counters();
+    let sample = NetSample {
+        taken: Instant::now(),
+        bytes_by_luid: current
+            .iter()
+            .map(|c| (c.luid, (c.rx_bytes, c.tx_bytes)))
+            .collect(),
+    };
+    let taken = sample.taken;
+    let previous = LAST_NET_SAMPLE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .replace(sample);
+    match previous {
+        Some(previous) => network_rates(
+            &previous.bytes_by_luid,
+            &current,
+            taken.duration_since(previous.taken).as_secs_f64(),
+        ),
+        None => network_rates(&HashMap::new(), &current, 0.0),
+    }
 }
 
 pub fn get_network_io() -> Result<(u64, u64, String), String> {
-    let (tx, rx, name, _) = get_network_io_detailed(1.0);
-    Ok((rx, tx, name))
+    let rates = sample_network();
+    Ok((rates.rx_bytes_sec, rates.tx_bytes_sec, rates.adapter_name))
 }
 
 pub fn parse_nvidia_smi_output(out_str: &str) -> (String, String) {
@@ -712,21 +698,11 @@ fn sample_cpu_temperature() -> f64 {
 }
 
 pub async fn get_live_monitor_data() -> Result<LiveMonitorData, String> {
-    let now_ms = Instant::now().elapsed().as_millis() as u64;
-    let prev_instant = LAST_SAMPLE_INSTANT.swap(now_ms, Ordering::SeqCst);
-    let elapsed_secs = if prev_instant > 0 && now_ms > prev_instant {
-        (now_ms - prev_instant) as f64 / 1000.0
-    } else {
-        1.0
-    };
-
     let cpu_pct = calculate_cpu_pct();
     let ram = get_ram_live_metrics();
     let gpu = get_gpu_live_metrics();
-    let (disk_read_bytes_sec, disk_write_bytes_sec, disk_active_pct, disks) =
-        get_disk_io_detailed(elapsed_secs);
-    let (net_send_bytes_sec, net_recv_bytes_sec, net_adapter_name, adapters) =
-        get_network_io_detailed(elapsed_secs);
+    let disk = disk_telemetry::sample_disks();
+    let network = sample_network();
 
     let cpu_temp = sample_cpu_temperature();
     let timestamp_ms = std::time::SystemTime::now()
@@ -754,14 +730,14 @@ pub async fn get_live_monitor_data() -> Result<LiveMonitorData, String> {
         gpu_vram_total_mb: gpu.vram_total_mb,
         gpu_name: gpu.name,
         gpus: gpu.devices,
-        disk_read_bytes_sec,
-        disk_write_bytes_sec,
-        disk_active_pct,
-        disks,
-        net_send_bytes_sec,
-        net_recv_bytes_sec,
-        net_adapter_name,
-        adapters,
+        disk_read_bytes_sec: disk.read_bytes_sec,
+        disk_write_bytes_sec: disk.write_bytes_sec,
+        disk_active_pct: disk.active_pct,
+        disks: disk.disks,
+        net_send_bytes_sec: network.tx_bytes_sec,
+        net_recv_bytes_sec: network.rx_bytes_sec,
+        net_adapter_name: network.adapter_name,
+        adapters: network.adapters,
         timestamp_ms,
     })
 }
@@ -881,6 +857,48 @@ pub async fn open_snapshots_folder() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn counters(luid: u64, name: &str, is_hardware: bool, rx: u64, tx: u64) -> NetCounters {
+        NetCounters {
+            luid,
+            name: name.to_string(),
+            alias: Some(name.to_string()),
+            link_speed_mbps: 1000,
+            is_up: true,
+            is_hardware,
+            rx_bytes: rx,
+            tx_bytes: tx,
+        }
+    }
+
+    #[test]
+    fn network_rates_use_the_difference_between_two_samples() {
+        let previous = HashMap::from([(1, (1_000, 500)), (2, (10_000, 0)), (3, (0, 0))]);
+        let current = [
+            counters(1, "Ethernet", true, 3_000, 1_500),
+            counters(2, "WLAN", true, 10_000, 0),
+            counters(3, "VPN", false, 2_000, 1_000),
+            // Not in the previous sample, so its total is no rate.
+            counters(4, "USB", true, 9_999_999, 9_999_999),
+        ];
+        let rates = network_rates(&previous, &current, 2.0);
+        assert_eq!((rates.rx_bytes_sec, rates.tx_bytes_sec), (1_000, 500));
+        assert_eq!(rates.adapter_name, "Ethernet");
+        assert_eq!(rates.adapters.len(), 4);
+        assert_eq!(rates.adapters[2].recv_bytes_sec, 1_000);
+        assert_eq!(rates.adapters[3].recv_bytes_sec, 0);
+    }
+
+    #[test]
+    fn network_rates_survive_counter_resets_and_missing_adapters() {
+        let previous = HashMap::from([(1, (5_000, 5_000))]);
+        let rates = network_rates(&previous, &[counters(1, "Ethernet", true, 10, 10)], 1.0);
+        assert_eq!((rates.rx_bytes_sec, rates.tx_bytes_sec), (0, 0));
+        assert_eq!(
+            network_rates(&previous, &[], 1.0).adapter_name,
+            "Kein Netzwerk"
+        );
+    }
 
     #[test]
     fn test_ram_hardware_details_query() {

@@ -10,7 +10,9 @@ import {
   calculateContextMenuPosition,
   renderSoftwareList,
   setAllSoftware,
+  initializeSoftwareView,
 } from "./softwareView";
+import { invoke } from "@tauri-apps/api/core";
 import type { SoftwareInfo } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -157,6 +159,37 @@ describe("softwareView Module", () => {
       expect(cells[2].textContent).toBe('1.0"><b>x</b>');
       expect(row.getAttribute("data-name")).toBe("<script>alert(1)</script>");
       expect(row.getAttribute("data-publisher")).toBe("<img src=x onerror=alert(2)>");
+    });
+  });
+
+  describe("context menu", () => {
+    it("opens on right click and uninstalls the chosen program after confirmation", async () => {
+      document.body.innerHTML = `
+        <table><tbody id="software-list-body"></tbody></table>
+        <div id="software-context-menu" class="context-menu hidden">
+          <button id="soft-ctx-uninstall"></button>
+        </div>`;
+      initializeSoftwareView();
+      await Promise.resolve();
+      setAllSoftware(mockSoftware);
+      renderSoftwareList("name", true);
+      const menu = document.getElementById("software-context-menu")!;
+      const row = document.querySelector<HTMLElement>(".software-row")!;
+      const button = document.getElementById("soft-ctx-uninstall")!;
+
+      row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+      expect(menu.classList.contains("hidden")).toBe(false);
+
+      const confirmMock = vi.fn().mockReturnValue(false);
+      vi.stubGlobal("confirm", confirmMock);
+      button.click();
+      expect(menu.classList.contains("hidden")).toBe(true);
+      expect(invoke).not.toHaveBeenCalledWith("uninstall_software", expect.anything());
+
+      confirmMock.mockReturnValue(true);
+      button.click();
+      expect(invoke).toHaveBeenCalledWith("uninstall_software", { name: row.dataset.name });
+      vi.unstubAllGlobals();
     });
   });
 });

@@ -75,5 +75,5 @@ export function showContextMenu(e: MouseEvent): void {
 
   ctx.style.left = `${pos.x}px`;
   ctx.style.top = `${pos.y}px`;
-  ctx.style.display = "block";
+  ctx.classList.remove("hidden");
 }

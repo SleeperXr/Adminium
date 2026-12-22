@@ -19,9 +19,12 @@
 
 pub mod cache;
 pub mod dialogs;
+pub mod disk_telemetry;
 pub mod gpu_telemetry;
 pub mod hardware;
 pub mod live_telemetry;
+#[cfg(target_os = "windows")]
+mod pdh;
 pub mod power;
 pub mod powershell;
 pub mod security;
@@ -243,7 +246,7 @@ pub mod system_info_tests {
             free: "250 GB".to_string(),
             used: "250 GB".to_string(),
             percent: 50.0,
-            smart_ok: true,
+            smart_ok: Some(true),
         };
 
         let json = serde_json::to_string(&disk).unwrap();

@@ -66,7 +66,13 @@ export function setupCopyListeners(container: HTMLElement): void {
   refreshIcons();
 }
 
+let footerCopyBound = false;
+
+/** Runs on every load of the system view, but the footer elements stay the same. */
 export function setupFooterCopyListeners(): void {
+  if (footerCopyBound) return;
+  footerCopyBound = true;
+
   document.getElementById("status-admin")?.addEventListener("click", () => {
     const text = document.getElementById("status-admin")?.textContent || "";
     const cleanVal = cleanStatusTextValue(text, "System: ");
