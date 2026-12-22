@@ -824,8 +824,8 @@ mod tests {
             "name": "Ethernet", "description": "", "index": 1, "status": "Up",
             "dhcp_enabled": false, "ip": "10.0.0.5", "netmask": "255.255.255.0",
             "addresses": [
-                { "ip": "10.0.0.5", "prefix": 24, "mask": "255.255.255.0" },
-                { "ip": "192.168.7.5", "prefix": 22, "mask": "255.255.252.0" }
+                { "ip": "10.0.0.5", "prefix": 24, "netmask": "255.255.255.0", "skip_as_source": false },
+                { "ip": "192.168.7.5", "prefix": 22, "netmask": "255.255.252.0", "skip_as_source": false }
             ],
             "gateway": "10.0.0.1", "dns_servers": ["10.0.0.2"], "mac": "", "speed": ""
         }))
