@@ -58,7 +58,7 @@ describe("detailsRenderer Module", () => {
       renderHeroDetailsGrid(
         "cpu",
         { cpu_usage: 25.0, cpu_temp: 45 },
-        { cpu_cores: 8, cpu_threads: 16, cpu_model: "Intel i7", cpu_clock_ghz: "3.80 GHz" }
+        { physical_cores: 8, logical_cores: 16, cpu_name: "Intel i7" }
       );
       const grid = document.getElementById("monitor-hero-details-grid");
       expect(grid?.innerHTML).toContain("Auslastung");
@@ -83,7 +83,7 @@ describe("detailsRenderer Module", () => {
       renderHeroDetailsGrid(
         "gpu",
         { gpu_usage: 80, gpu_temp: 68, gpu_name: "NVIDIA RTX 4070" },
-        { gpu_driver: "551.23" }
+        { gpus: [{ name: "NVIDIA RTX 4070", driver: "551.23" }] }
       );
       const grid = document.getElementById("monitor-hero-details-grid");
       expect(grid?.innerHTML).toContain("NVIDIA RTX 4070");
@@ -102,9 +102,23 @@ describe("detailsRenderer Module", () => {
 
   describe("getHeroDetailItems", () => {
     it("builds CPU detail items list", () => {
-      const items = getCpuHeroDetailItems({ cpu_usage: 10.5, cpu_temp: 40 }, { cpu_cores: 4 });
+      const items = getCpuHeroDetailItems({ cpu_usage: 10.5, cpu_temp: 40 }, { physical_cores: 4 });
       expect(items.some((i) => i.label === "Auslastung" && i.val === "10.5%")).toBe(true);
       expect(items.some((i) => i.label === "CPU-Temperatur" && i.val === "40 °C")).toBe(true);
+    });
+
+    it("invents no values the system does not report", () => {
+      const missing = (items: { label: string; val: string }[]) =>
+        items.filter((i) => i.val.startsWith("N/A")).map((i) => i.label);
+      expect(missing(getCpuHeroDetailItems({ cpu_usage: 1 }, null))).toEqual([
+        "CPU-Temperatur",
+        "Kerne / Threads",
+        "Prozessor",
+        "Betriebszeit",
+      ]);
+      expect(
+        missing(getRamHeroDetailItems({ ram_total_gb: 32, ram_used_gb: 12 }, null))
+      ).toHaveLength(7);
     });
 
     it("builds RAM detail items list with calculated available RAM", () => {

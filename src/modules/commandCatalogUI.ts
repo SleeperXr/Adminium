@@ -5,6 +5,7 @@
  * and command execution.
  */
 
+import { escapeHtml } from "../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { renderCategoriesList } from "./commandCatalog/categories";
@@ -33,7 +34,7 @@ export async function initializeMaintenanceView(): Promise<void> {
     console.error("Fehler beim Laden des Befehlskatalogs:", err);
     const tableBody = document.getElementById("maint-commands-tbody");
     if (tableBody) {
-      tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--error); padding: 20px;">Fehler beim Laden des Katalogs: ${err}</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--error); padding: 20px;">Fehler beim Laden des Katalogs: ${escapeHtml(err)}</td></tr>`;
     }
     return;
   }

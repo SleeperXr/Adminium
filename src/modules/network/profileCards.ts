@@ -10,11 +10,14 @@
 
 import { createIcons, icons } from "lucide";
 import { escapeHtml } from "../../utils/html";
-import { applyCidrToProfileForm } from "./profileForm";
+import { setExtraIpRows } from "./profileActions";
+import { applyCidrToProfileForm, applyStaticValuesToForm } from "./profileForm";
 import {
   addFavorite,
   getCachedStore,
   loadProfileStore,
+  maskToPrefix,
+  parseProfileDescription,
   removeFavorite,
   removeHistoryEntry,
 } from "./ipProfileService";
@@ -89,8 +92,16 @@ export function applyHistoryValue(val: string): void {
       dhcpRadio.dispatchEvent(new Event("change"));
     }
   } else {
-    const cleanIp = val.split(" ")[0].trim();
-    applyCidrToProfileForm(cleanIp);
+    const profile = parseProfileDescription(val);
+    if (!profile?.ip || !profile.mask) return;
+    if (profile.gateway === undefined) {
+      // Entry of an older version without gateway and DNS: suggest them.
+      applyCidrToProfileForm(`${profile.ip}/${maskToPrefix(profile.mask)}`);
+      return;
+    }
+    const { ip, mask, gateway, dns1, dns2 } = profile;
+    applyStaticValuesToForm({ ip, mask, gateway, dns1, dns2 });
+    setExtraIpRows(profile.extraIps ?? []);
   }
 }
 

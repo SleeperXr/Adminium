@@ -208,8 +208,8 @@ pub fn sample_gpus() -> Vec<GpuDeviceLive> {
 #[cfg(target_os = "windows")]
 mod win {
     use super::*;
+    use crate::system_info::pdh::{add_counter, open_query, read_counter_array};
     use std::sync::{Mutex, OnceLock};
-    use windows::core::PCWSTR;
     use windows::Wdk::Graphics::Direct3D::{
         D3DKMTCloseAdapter, D3DKMTOpenAdapterFromLuid, D3DKMTQueryAdapterInfo,
         D3DKMT_ADAPTER_PERFDATA, D3DKMT_CLOSEADAPTER, D3DKMT_OPENADAPTERFROMLUID,
@@ -220,9 +220,7 @@ mod win {
         CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
     };
     use windows::Win32::System::Performance::{
-        PdhAddEnglishCounterW, PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhOpenQueryW,
-        PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT, PDH_FMT_COUNTERVALUE_ITEM_W,
-        PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
+        PdhCollectQueryData, PDH_FMT_DOUBLE, PDH_FMT_LARGE, PDH_HCOUNTER, PDH_HQUERY,
     };
 
     const MICROSOFT_VENDOR_ID: u32 = 0x1414;
@@ -298,21 +296,12 @@ mod win {
 
     fn open_counters() -> Option<PdhCounters> {
         unsafe {
-            let mut query = PDH_HQUERY::default();
-            if PdhOpenQueryW(PCWSTR::null(), 0, &mut query) != 0 {
-                return None;
-            }
-            let add = |path: &str| -> Option<PDH_HCOUNTER> {
-                let wide: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
-                let mut counter = PDH_HCOUNTER::default();
-                (PdhAddEnglishCounterW(query, PCWSTR(wide.as_ptr()), 0, &mut counter) == 0)
-                    .then_some(counter)
-            };
+            let query = open_query()?;
             let counters = PdhCounters {
                 query,
-                engine: add(r"\GPU Engine(*)\Utilization Percentage")?,
-                dedicated: add(r"\GPU Adapter Memory(*)\Dedicated Usage")?,
-                shared: add(r"\GPU Adapter Memory(*)\Shared Usage")?,
+                engine: add_counter(query, r"\GPU Engine(*)\Utilization Percentage")?,
+                dedicated: add_counter(query, r"\GPU Adapter Memory(*)\Dedicated Usage")?,
+                shared: add_counter(query, r"\GPU Adapter Memory(*)\Shared Usage")?,
             };
             // Utilization is a rate counter: the first collection only primes it.
             PdhCollectQueryData(query);
@@ -331,47 +320,6 @@ mod win {
                 }
             }
         }
-    }
-
-    unsafe fn read_counter_array(counter: PDH_HCOUNTER, format: PDH_FMT) -> Vec<(String, f64)> {
-        // Instances come and go with processes, so the size can change between calls.
-        for _ in 0..3 {
-            let mut size = 0u32;
-            let mut count = 0u32;
-            let status = PdhGetFormattedCounterArrayW(counter, format, &mut size, &mut count, None);
-            if status != PDH_MORE_DATA || size == 0 {
-                return Vec::new();
-            }
-            // u64 storage keeps the item array 8-byte aligned.
-            let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
-            let items = buffer.as_mut_ptr() as *mut PDH_FMT_COUNTERVALUE_ITEM_W;
-            let status =
-                PdhGetFormattedCounterArrayW(counter, format, &mut size, &mut count, Some(items));
-            if status == PDH_MORE_DATA {
-                continue;
-            }
-            if status != 0 {
-                return Vec::new();
-            }
-            return std::slice::from_raw_parts(items, count as usize)
-                .iter()
-                .filter(|item| {
-                    matches!(
-                        item.FmtValue.CStatus,
-                        PDH_CSTATUS_VALID_DATA | PDH_CSTATUS_NEW_DATA
-                    )
-                })
-                .map(|item| {
-                    let value = if format == PDH_FMT_LARGE {
-                        item.FmtValue.Anonymous.largeValue as f64
-                    } else {
-                        item.FmtValue.Anonymous.doubleValue
-                    };
-                    (item.szName.to_string().unwrap_or_default(), value)
-                })
-                .collect();
-        }
-        Vec::new()
     }
 
     fn read_temperature(adapter: &GpuAdapter) -> f64 {

@@ -27,7 +27,8 @@ export interface GaugeProgressPayload {
 export interface QualityStatsPayload {
   ping: number;
   jitter: number;
-  loss: number;
+  /** Percent; null when the server does not measure it. */
+  loss: number | null;
   loaded_ping?: number;
   upload?: number;
 }

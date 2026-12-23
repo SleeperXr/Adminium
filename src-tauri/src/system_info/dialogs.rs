@@ -55,46 +55,6 @@ pub async fn save_file_dialog(default_name: Option<String>) -> Result<String, St
     run_dialog_powershell(&script).await
 }
 
-pub async fn select_folder_dialog(title: Option<String>) -> Result<String, String> {
-    let title_str = title.unwrap_or_else(|| "Ordner auswählen".to_string());
-    let script = format!(
-        r#"
-        Add-Type -AssemblyName System.Windows.Forms
-        $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-        $dialog.Description = "{}"
-        $dialog.ShowNewFolderButton = $true
-        $res = $dialog.ShowDialog()
-        if ($res -eq [System.Windows.Forms.DialogResult]::OK) {{
-            Write-Output $dialog.SelectedPath
-        }}
-    "#,
-        title_str
-    );
-    run_dialog_powershell(&script).await
-}
-
-pub async fn select_file_dialog(
-    title: Option<String>,
-    filter: Option<String>,
-) -> Result<String, String> {
-    let title_str = title.unwrap_or_else(|| "Datei auswählen".to_string());
-    let filter_str = filter.unwrap_or_else(|| "Alle Dateien (*.*)|*.*".to_string());
-    let script = format!(
-        r#"
-        Add-Type -AssemblyName System.Windows.Forms
-        $dialog = New-Object System.Windows.Forms.OpenFileDialog
-        $dialog.Title = "{}"
-        $dialog.Filter = "{}"
-        $res = $dialog.ShowDialog()
-        if ($res -eq [System.Windows.Forms.DialogResult]::OK) {{
-            Write-Output $dialog.FileName
-        }}
-    "#,
-        title_str, filter_str
-    );
-    run_dialog_powershell(&script).await
-}
-
 pub fn save_text_file(filepath: String, content: String) -> Result<(), String> {
     let mut file =
         File::create(&filepath).map_err(|e| format!("Fehler beim Erstellen der Datei: {}", e))?;

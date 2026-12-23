@@ -109,13 +109,7 @@ export function renderNetworkCard(info: any): void {
   const body = document.getElementById("network-card-body");
   if (!body) return;
   let html = "";
-  html += renderRow(
-    "Öffentliche IP:",
-    escapeHtml(getPublicIp()) || "Lade...",
-    true,
-    true,
-    "public-ip-val"
-  );
+  html += renderRow("Öffentliche IP:", getPublicIp() || "Lade...", true, true, "public-ip-val");
   html += renderRow("Standard Gateway:", info.gateway);
   html += renderRow("DNS Server:", info.dns_server);
 
@@ -126,9 +120,9 @@ export function renderNetworkCard(info: any): void {
     html += `
       <div class="network-adapter-row" data-adapter-idx="${i}">
         <div class="info-row" style="cursor: pointer; border-bottom: 1px solid rgba(43, 58, 82,0.15)">
-          <span class="row-label" style="padding-left: 10px;">  ${adapter.name.substring(0, 25)}${adapter.name.length > 25 ? ".." : ""}:</span>
+          <span class="row-label" style="padding-left: 10px;">  ${escapeHtml(adapter.name.substring(0, 25))}${adapter.name.length > 25 ? ".." : ""}:</span>
           <div class="row-value-wrapper">
-            <span class="row-value highlight-value">${adapter.ipv4}</span>
+            <span class="row-value highlight-value">${escapeHtml(adapter.ipv4)}</span>
             <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
           </div>
         </div>

@@ -151,7 +151,8 @@ export async function startStressTest(): Promise<boolean> {
   // 1. CPU Stress (if target includes CPU)
   if (state.mode === "both" || state.mode === "cpu") {
     try {
-      const threadCount = state.cpuOption === "half" ? 4 : 0; // 0 tells backend to use all cores
+      const halfOfThreads = Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2));
+      const threadCount = state.cpuOption === "half" ? halfOfThreads : 0; // 0 tells backend to use all cores
       const durationSecs = state.durationSecs > 0 ? state.durationSecs : undefined;
       await invoke("start_cpu_stress", { threads: threadCount, durationSecs });
     } catch (err) {

@@ -79,7 +79,7 @@ impl OoklaSpeedtestRunner {
                 "ping": metrics.ping_ms,
                 "jitter": metrics.jitter_ms,
                 "loaded_ping": metrics.loaded_ping,
-                "loss": 0.0
+                "loss": metrics.packet_loss
             }),
         );
     }
@@ -140,6 +140,8 @@ pub struct OoklaMetrics {
     pub ping_ms: f64,
     pub jitter_ms: f64,
     pub loaded_ping: f64,
+    /// Percent; `None` when the server does not measure packet loss.
+    pub packet_loss: Option<f64>,
 }
 
 pub fn extract_ookla_metrics(res: &serde_json::Value) -> OoklaMetrics {
@@ -179,6 +181,7 @@ pub fn extract_ookla_metrics(res: &serde_json::Value) -> OoklaMetrics {
         ping_ms,
         jitter_ms,
         loaded_ping,
+        packet_loss: res.pointer("/packetLoss").and_then(|v| v.as_f64()),
     }
 }
 
@@ -250,7 +253,8 @@ mod tests {
         let data = serde_json::json!({
             "download": { "bandwidth": 12500000 },
             "upload": { "bandwidth": 6250000 },
-            "ping": { "latency": 15.5, "jitter": 2.1 }
+            "ping": { "latency": 15.5, "jitter": 2.1 },
+            "packetLoss": 1.5
         });
         let metrics = extract_ookla_metrics(&data);
         assert!((metrics.download_mbps - 100.0).abs() < 0.01);
@@ -258,6 +262,7 @@ mod tests {
         assert!((metrics.ping_ms - 15.5).abs() < 0.01);
         assert!((metrics.jitter_ms - 2.1).abs() < 0.01);
         assert!((metrics.loaded_ping - 15.5).abs() < 0.01);
+        assert_eq!(metrics.packet_loss, Some(1.5));
     }
 
     #[test]
@@ -267,5 +272,6 @@ mod tests {
         assert_eq!(metrics.download_mbps, 0.0);
         assert_eq!(metrics.upload_mbps, 0.0);
         assert_eq!(metrics.ping_ms, 0.0);
+        assert_eq!(metrics.packet_loss, None);
     }
 }

@@ -1,5 +1,34 @@
 use super::types::{DnsSecurityCheckResponse, DnsSecurityReport};
 
+/// Joins the quoted strings of one TXT record. DNS limits a string to 255
+/// characters, so longer SPF and DKIM records arrive in several pieces.
+fn join_quoted_strings(text: &str) -> Option<String> {
+    let mut joined = String::new();
+    let mut found = false;
+    let mut quoted = false;
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                found = true;
+            }
+            '\\' if quoted => joined.extend(chars.next()),
+            c if quoted => joined.push(c),
+            _ => {}
+        }
+    }
+    found.then_some(joined)
+}
+
+/// Value of `tag` in a `tag=value; tag=value` record such as DMARC.
+fn record_tag<'a>(record: &'a str, tag: &str) -> Option<&'a str> {
+    record.split(';').find_map(|part| {
+        let (name, value) = part.split_once('=')?;
+        name.trim().eq_ignore_ascii_case(tag).then(|| value.trim())
+    })
+}
+
 fn parse_doh_answers(parsed: &serde_json::Value) -> Vec<String> {
     let mut txts = Vec::new();
     let Some(answers) = parsed.get("Answer").and_then(|v| v.as_array()) else {
@@ -16,12 +45,7 @@ fn parse_doh_answers(parsed: &serde_json::Value) -> Vec<String> {
             continue;
         };
 
-        let mut clean_data = data.to_string();
-        if clean_data.starts_with('"') && clean_data.ends_with('"') && clean_data.len() >= 2 {
-            clean_data = clean_data[1..clean_data.len() - 1].to_string();
-        }
-        clean_data = clean_data.replace("\" \"", "");
-        txts.push(clean_data);
+        txts.push(join_quoted_strings(data).unwrap_or_else(|| data.to_string()));
     }
 
     txts
@@ -104,18 +128,26 @@ async fn doh_query(base: &str, name: &str, record_type: &str) -> Result<serde_js
     }
 }
 
-pub fn parse_nslookup_txt_line(line: &str) -> Option<String> {
-    let line = line.trim();
-    if line.contains("text =") {
-        let start_idx = line.find('"')?;
-        let end_idx = line.rfind('"')?;
-        if start_idx < end_idx {
-            return Some(line[start_idx + 1..end_idx].to_string());
+/// TXT records from nslookup output. Each record starts at a `text =` line and
+/// its strings follow in quotes, on the same line or on the lines below.
+pub fn parse_nslookup_txt_records(stdout: &str) -> Vec<String> {
+    let mut records: Vec<String> = Vec::new();
+    for line in stdout.lines() {
+        let line = line.trim();
+        let strings = match line.split_once("text =") {
+            Some((_, rest)) if !line.starts_with('"') => {
+                records.push(String::new());
+                rest
+            }
+            _ if line.starts_with('"') => line,
+            _ => continue,
+        };
+        if let (Some(record), Some(text)) = (records.last_mut(), join_quoted_strings(strings)) {
+            record.push_str(&text);
         }
-    } else if line.starts_with('"') && line.ends_with('"') && line.len() >= 2 {
-        return Some(line[1..line.len() - 1].to_string());
     }
-    None
+    records.retain(|record| !record.is_empty());
+    records
 }
 
 pub fn parse_nslookup_server_info(stdout: &str) -> (String, String) {
@@ -206,10 +238,7 @@ pub async fn fetch_txt_records(
                 }
 
                 let (srv_name, srv_addr) = parse_nslookup_server_info(&stdout_str);
-                let records: Vec<String> = stdout_str
-                    .lines()
-                    .filter_map(parse_nslookup_txt_line)
-                    .collect();
+                let records = parse_nslookup_txt_records(&stdout_str);
 
                 if records.is_empty() {
                     return try_doh_fallback(domain, "Fallback")
@@ -301,7 +330,7 @@ pub async fn check_dmarc(
 
     if let Some(rec) = records.into_iter().find(|r| r.starts_with("v=DMARC1")) {
         let mut warnings = Vec::new();
-        if rec.contains("p=none") {
+        if record_tag(&rec, "p").is_some_and(|p| p.eq_ignore_ascii_case("none")) {
             warnings
                 .push("Policy ist auf 'none' gesetzt (Nur Reporting, kein Schutz).".to_string());
         }
@@ -582,6 +611,33 @@ mod tests {
         assert_eq!(nslookup_query_name("example.com."), "example.com.");
         assert_eq!(nslookup_query_name("192.168.100.1"), "192.168.100.1");
         assert_eq!(nslookup_query_name("fe80::1"), "fe80::1");
+    }
+
+    #[test]
+    fn split_txt_records_are_joined() {
+        let stdout = "Server:  dns\nAddress:  192.0.2.1\n\n\
+            example.com\ttext =\n\n\t\"v=spf1 include:a.example \"\n\t\"-all\"\n\
+            example.com\ttext =\n\n\t\"second record\"\n";
+        assert_eq!(
+            parse_nslookup_txt_records(stdout),
+            vec!["v=spf1 include:a.example -all", "second record"]
+        );
+        assert_eq!(
+            parse_nslookup_txt_records("example.com text = \"one\" \"two\""),
+            vec!["onetwo"]
+        );
+        let doh = serde_json::json!({"Answer": [{"type": 16, "data": "\"v=DKIM1; p=AB\" \"CD\""}]});
+        assert_eq!(parse_doh_answers(&doh), vec!["v=DKIM1; p=ABCD"]);
+        let plain = serde_json::json!({"Answer": [{"type": 16, "data": "v=spf1 -all"}]});
+        assert_eq!(parse_doh_answers(&plain), vec!["v=spf1 -all"]);
+    }
+
+    #[test]
+    fn dmarc_policy_is_not_confused_with_the_subdomain_policy() {
+        let record = "v=DMARC1; p=reject; sp=none; rua=mailto:a@example.com";
+        assert_eq!(record_tag(record, "p"), Some("reject"));
+        assert_eq!(record_tag("v=DMARC1; P = none", "p"), Some("none"));
+        assert_eq!(record_tag("v=DMARC1", "p"), None);
     }
 
     #[test]

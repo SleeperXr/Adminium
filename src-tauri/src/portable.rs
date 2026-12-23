@@ -1,6 +1,6 @@
 use std::env;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// Configures Microsoft Edge WebView2 before Tauri initializes.
 ///
@@ -344,9 +344,9 @@ mod session_identity {
     }
 }
 
-/// Base folder of the elevated WebView2 data directory, once created, so exit
-/// cleanup can remove it alongside the per-process `%TEMP%` directory.
-static ELEVATED_WEBVIEW_BASE: OnceLock<PathBuf> = OnceLock::new();
+/// Protected folders of an elevated run, so exit cleanup can remove them
+/// alongside the per-process `%TEMP%` directory.
+static ELEVATED_DIRS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
 /// `%SystemRoot%\Temp`, where elevated runs keep their WebView2 data.
 fn system_temp_dir() -> PathBuf {
@@ -354,10 +354,10 @@ fn system_temp_dir() -> PathBuf {
     PathBuf::from(root).join("Temp")
 }
 
-/// Creates the WebView2 base folder for an elevated run.
+/// Creates the protected folders of an elevated run.
 #[cfg(target_os = "windows")]
 mod protected_dir {
-    use super::{system_temp_dir, ELEVATED_WEBVIEW_BASE};
+    use super::{system_temp_dir, ELEVATED_DIRS};
     use std::collections::hash_map::RandomState;
     use std::hash::BuildHasher;
     use std::os::windows::ffi::OsStrExt;
@@ -460,20 +460,34 @@ mod protected_dir {
         created != 0
     }
 
-    /// Creates `%SystemRoot%\Temp\Adminium_<PID>_<nonce>` and records
-    /// it for exit cleanup. The random nonce keeps the name unguessable, since
-    /// users may create entries in that directory but cannot list it.
+    /// SYSTEM and Administrators only. Programs from this folder run elevated,
+    /// so not even the unelevated processes of the same user may change them.
+    const ADMIN_ONLY_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+
     pub fn create_elevated_webview_base() -> Option<PathBuf> {
         let user_sid = super::session_identity::process_user_sid()?;
         let shell_sid = super::session_identity::shell_user_sid();
-        let sddl = protected_sddl(&user_sid, shell_sid.as_deref())?;
+        create_in_system_temp(&protected_sddl(&user_sid, shell_sid.as_deref())?)
+    }
+
+    pub fn create_elevated_tools_base() -> Option<PathBuf> {
+        create_in_system_temp(ADMIN_ONLY_SDDL)
+    }
+
+    /// Creates `%SystemRoot%\Temp\Adminium_<PID>_<nonce>` and records
+    /// it for exit cleanup. The random nonce keeps the name unguessable, since
+    /// users may create entries in that directory but cannot list it.
+    fn create_in_system_temp(sddl: &str) -> Option<PathBuf> {
         let nonce = RandomState::new().hash_one((std::process::id(), std::time::SystemTime::now()));
         let base =
             system_temp_dir().join(format!("Adminium_{}_{:016x}", std::process::id(), nonce));
-        if !create_protected(&base, &sddl) {
+        if !create_protected(&base, sddl) {
             return None;
         }
-        let _ = ELEVATED_WEBVIEW_BASE.set(base.clone());
+        ELEVATED_DIRS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .push(base.clone());
         Some(base)
     }
 }
@@ -589,8 +603,29 @@ fn is_process_running(_pid: u32) -> bool {
     false
 }
 
-/// Returns the path to the temporary tools directory and extracts the embedded tools if needed.
-/// The directory is located in %TEMP%\Adminium_<PID>\tools to ensure cleanup on exit.
+/// Folder for programs this run unpacks and starts.
+///
+/// An elevated run uses a folder only administrators can write to: in `%TEMP%`
+/// any process of the user could replace a program before it is started with
+/// administrator rights. Without elevation there is nothing to gain that way,
+/// so the per-process `%TEMP%` folder is used. Both are removed on exit.
+pub fn get_unpack_base_dir() -> PathBuf {
+    static UNPACK_DIR: OnceLock<PathBuf> = OnceLock::new();
+    UNPACK_DIR
+        .get_or_init(|| {
+            #[cfg(target_os = "windows")]
+            if crate::system_info::is_admin() {
+                if let Some(dir) = protected_dir::create_elevated_tools_base() {
+                    return dir;
+                }
+                eprintln!("Failed to create the protected tools directory, using %TEMP%");
+            }
+            get_temp_base_dir()
+        })
+        .clone()
+}
+
+/// Returns the path to the temporary tools directory and extracts the embedded tools once per run.
 pub fn get_portable_tools_dir() -> PathBuf {
     static TOOLS_DIR: OnceLock<PathBuf> = OnceLock::new();
     TOOLS_DIR
@@ -598,10 +633,7 @@ pub fn get_portable_tools_dir() -> PathBuf {
             // Cleanup old temp directories from previous runs asynchronously in background
             std::thread::spawn(cleanup_old_temp_dirs);
 
-            // Create a unique temp directory using PID
-            let pid = std::process::id();
-            let temp_base = env::temp_dir().join(format!("Adminium_{}", pid));
-            let tools_dir = temp_base.join("tools");
+            let tools_dir = get_unpack_base_dir().join("tools");
 
             // Ensure the directory exists
             if let Err(e) = std::fs::create_dir_all(&tools_dir) {
@@ -625,7 +657,8 @@ pub fn get_portable_tools_dir() -> PathBuf {
 
             for &(name, bytes) in files {
                 let dest_path = tools_dir.join(name);
-                if let Err(e) = extract_file_if_needed(&dest_path, bytes) {
+                // Always written: an existing file of the same size proves nothing.
+                if let Err(e) = std::fs::write(&dest_path, bytes) {
                     eprintln!("Failed to extract tool '{}': {}", name, e);
                 }
             }
@@ -646,7 +679,12 @@ pub fn get_temp_base_dir() -> PathBuf {
 /// Should be called on application exit.
 pub fn cleanup_temp_tools_dir() {
     let mut dirs = vec![get_temp_base_dir()];
-    dirs.extend(ELEVATED_WEBVIEW_BASE.get().cloned());
+    dirs.extend(
+        ELEVATED_DIRS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .drain(..),
+    );
     for temp_dir in dirs {
         if !temp_dir.exists() {
             continue;
@@ -698,19 +736,6 @@ fn deferred_removal_command(path: &Path) -> Option<String> {
         r#"/d /c "ping -n 6 127.0.0.1 >nul & rmdir /s /q "{}"""#,
         text
     ))
-}
-
-fn extract_file_if_needed(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if path.exists() {
-        if let Ok(metadata) = path.metadata() {
-            if metadata.len() == bytes.len() as u64 {
-                // Size matches, assume it is already extracted
-                return Ok(());
-            }
-        }
-    }
-    std::fs::write(path, bytes)?;
-    Ok(())
 }
 
 /// Decodes a byte slice from Windows OEM Code Page (CP850) into a UTF-8 String.

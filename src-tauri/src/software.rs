@@ -135,39 +135,132 @@ pub fn should_exclude_software_name(name: &str) -> bool {
         .any(|&ex| name_trimmed.contains(ex))
 }
 
+/// Splits a registry uninstall command into program and arguments. Many
+/// installers store the path unquoted although it contains spaces.
+fn split_uninstall_command(command: &str) -> Option<(String, String)> {
+    let command = command.trim();
+    let (program, arguments) = if let Some(rest) = command.strip_prefix('"') {
+        rest.split_once('"')?
+    } else {
+        // ASCII lower-casing keeps every byte offset valid for `command`.
+        let lower = command.to_ascii_lowercase();
+        let end = lower
+            .match_indices(".exe")
+            .map(|(start, ext)| start + ext.len())
+            .find(|&end| {
+                command[end..]
+                    .chars()
+                    .next()
+                    .map_or(true, char::is_whitespace)
+            })
+            .or_else(|| command.find(char::is_whitespace))
+            .unwrap_or(command.len());
+        command.split_at(end)
+    };
+
+    let program = program.trim();
+    if program.is_empty() {
+        return None;
+    }
+    let mut arguments = arguments.trim().to_string();
+
+    // Some MSI packages register "/I{GUID}", which opens the maintenance dialog
+    // instead of removing the product.
+    let file_name = program.rsplit(['\\', '/']).next().unwrap_or(program);
+    let is_msiexec =
+        file_name.eq_ignore_ascii_case("msiexec.exe") || file_name.eq_ignore_ascii_case("msiexec");
+    if is_msiexec
+        && arguments
+            .get(..2)
+            .is_some_and(|s| s.eq_ignore_ascii_case("/i"))
+    {
+        arguments.replace_range(..2, "/X");
+    }
+    Some((program.to_string(), arguments))
+}
+
+fn build_uninstall_script(program: &str, arguments: &str) -> String {
+    use crate::system_info::powershell::ps_quote;
+
+    let expand = |value: &str| {
+        format!(
+            "[Environment]::ExpandEnvironmentVariables({})",
+            ps_quote(value)
+        )
+    };
+    let mut script = format!(
+        "$ErrorActionPreference = 'Stop'; try {{ Start-Process -FilePath ({})",
+        expand(program)
+    );
+    if !arguments.is_empty() {
+        script.push_str(&format!(" -ArgumentList ({})", expand(arguments)));
+    }
+    script.push_str(" } catch { Write-Output $_.Exception.Message; exit 1 }");
+    script
+}
+
+/// Starts the uninstaller of an installed program. The command line comes from
+/// the registry and not from the caller, so the window can only name a program.
 #[command]
-pub fn uninstall_software(uninstall_string: String) -> Result<bool, String> {
-    if uninstall_string.trim().is_empty() {
-        return Err("Uninstall string is empty".to_string());
-    }
+pub async fn uninstall_software(name: String) -> Result<(), String> {
+    let software = get_installed_software()?
+        .into_iter()
+        .find(|software| software.name == name)
+        .ok_or_else(|| format!("'{}' ist nicht mehr installiert.", name))?;
+    let (program, arguments) =
+        split_uninstall_command(&software.uninstall_string).ok_or_else(|| {
+            format!(
+                "'{}' hat kein Deinstallationsprogramm hinterlegt. Bitte über die Windows-Einstellungen entfernen.",
+                name
+            )
+        })?;
 
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-
-        let mut cmd = std::process::Command::new("cmd");
-        cmd.args(["/C", "start", "", &uninstall_string]);
-        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-
-        match cmd.spawn() {
-            Ok(_) => Ok(true),
-            Err(e) => Err(format!(
-                "Fehler beim Starten des Deinstallationsprogramms: {}",
-                e
-            )),
-        }
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        println!("Uninstall command triggered: {}", uninstall_string);
-        Ok(true)
-    }
+    crate::system_info::run_powershell(&build_uninstall_script(&program, &arguments))
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("Fehler beim Starten des Deinstallationsprogramms: {}", e))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn split(command: &str) -> (String, String) {
+        split_uninstall_command(command).unwrap()
+    }
+
+    #[test]
+    fn uninstall_command_is_split_into_program_and_arguments() {
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(
+            split(r#""C:\Program Files\7-Zip\Uninstall.exe" /S"#),
+            pair(r"C:\Program Files\7-Zip\Uninstall.exe", "/S")
+        );
+        assert_eq!(
+            split(r"C:\Program Files\Tool\unins000.exe"),
+            pair(r"C:\Program Files\Tool\unins000.exe", "")
+        );
+        assert_eq!(
+            split(r"C:\Program Files (x86)\Tool\setup.EXE -remove -all"),
+            pair(r"C:\Program Files (x86)\Tool\setup.EXE", "-remove -all")
+        );
+        assert_eq!(split_uninstall_command("  "), None);
+    }
+
+    #[test]
+    fn msi_install_switch_becomes_uninstall() {
+        assert_eq!(split("MsiExec.exe /I{ABC}").1, "/X{ABC}");
+        assert_eq!(split("MsiExec.exe /X{ABC}").1, "/X{ABC}");
+        assert_eq!(split(r"C:\Tool\setup.exe /I{ABC}").1, "/I{ABC}");
+    }
+
+    #[test]
+    fn uninstall_script_quotes_program_and_arguments() {
+        let script = build_uninstall_script(r"C:\O'Neil\u.exe", "/S");
+        assert!(script.contains(r"'C:\O''Neil\u.exe'"));
+        assert!(script.contains("-ArgumentList"));
+        assert!(!build_uninstall_script("u.exe", "").contains("-ArgumentList"));
+    }
 
     #[test]
     fn test_format_bytes() {

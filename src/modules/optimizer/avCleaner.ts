@@ -82,7 +82,7 @@ export async function loadWmiAvs(): Promise<void> {
       removeBtn?.addEventListener("click", () => removeWmiAv(prod));
     });
   } catch (err) {
-    container.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler beim Laden: ${err}</p></div>`;
+    container.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler beim Laden: ${escapeHtml(err)}</p></div>`;
   }
 }
 

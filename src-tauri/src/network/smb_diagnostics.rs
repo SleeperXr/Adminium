@@ -146,15 +146,15 @@ pub fn parse_unc_path(raw_path: &str) -> Result<(String, String, Option<String>)
 /// tell the technician.
 struct KnownSmbError {
     code: &'static str,
-    /// Matched case-sensitively against the raw message (error numbers, markers).
+    /// Matched as whole tokens against the raw message (error numbers, markers).
     markers: &'static [&'static str],
     /// Matched against the lower-cased message (German and English wording).
     phrases: &'static [&'static str],
     advice: &'static [&'static str],
 }
 
-/// Checked in order, first match wins. The error numbers are plain substring
-/// matches, so the order matters: the catch-all "5" has to stay last.
+/// Checked in order, first match wins. Error numbers only count as whole
+/// numbers, see [`contains_marker`].
 const KNOWN_SMB_ERRORS: &[KnownSmbError] = &[
     KnownSmbError {
         code: "GUEST_FALLBACK (Bad User)",
@@ -247,6 +247,25 @@ const PORT_445_BLOCKED_ADVICE: &[&str] = &[
     "Stelle sicher, dass das Netzwerkprofil auf 'Privat' oder 'Domäne' steht (nicht 'Öffentlich').",
 ];
 
+/// True when `marker` stands on its own in `text`. A "5" inside "Port 445", an
+/// IP address such as `192.168.5.67` or a name such as `NAS-86` is no error code.
+fn contains_marker(text: &str, marker: &str) -> bool {
+    text.match_indices(marker).any(|(start, _)| {
+        let before = text[..start].chars().next_back();
+        let mut after = text[start + marker.len()..].chars();
+        let next = after.next();
+
+        let glued_before = before
+            .is_some_and(|c| c.is_alphanumeric() || matches!(c, '.' | '\\' | ':' | '-' | '_'));
+        let glued_after = match next {
+            Some(c) if c.is_alphanumeric() || matches!(c, '\\' | '-' | '_') => true,
+            Some('.') => after.next().is_some_and(|c| c.is_alphanumeric()),
+            _ => false,
+        };
+        !glued_before && !glued_after
+    })
+}
+
 /// Translates raw error messages from Windows network commands into German troubleshooting advice.
 pub fn generate_troubleshooting_advice(
     error_msg: &str,
@@ -266,7 +285,7 @@ pub fn generate_troubleshooting_advice(
         known
             .markers
             .iter()
-            .any(|marker| error_msg.contains(marker))
+            .any(|marker| contains_marker(error_msg, marker))
             || known
                 .phrases
                 .iter()
@@ -798,10 +817,30 @@ mod tests {
         );
         assert_eq!(code.as_deref(), Some("1909 (Account Locked Out)"));
 
-        // The bare "5" rule comes last, so a message carrying only that number still reaches it.
         let (code, _) =
             generate_troubleshooting_advice("Systemfehler 5", true, false, false, false);
         assert_eq!(code.as_deref(), Some("5 (Access Denied)"));
+    }
+
+    #[test]
+    fn numbers_inside_ports_addresses_and_names_are_no_error_codes() {
+        for text in [
+            "Port 445 blockiert",
+            "Server 192.168.5.67 antwortet nicht",
+            r"\\NAS-86\Scans ist nicht erreichbar",
+        ] {
+            let (code, _) = generate_troubleshooting_advice(text, true, false, false, false);
+            assert_eq!(code, None, "{text}");
+        }
+
+        let (code, _) = generate_troubleshooting_advice(
+            "192.168.5.67: Systemfehler 1326 aufgetreten.",
+            true,
+            false,
+            false,
+            false,
+        );
+        assert_eq!(code.as_deref(), Some("1326 (Logon Failure)"));
     }
 
     #[test]

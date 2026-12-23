@@ -8,89 +8,74 @@ use crate::maintenance::{emit_log, emit_log_finished};
 use std::process::Command;
 use tauri::AppHandle;
 
+/// Closing line of the repair sequence; names every step that failed.
+fn repair_summary(failed: &[&str]) -> String {
+    if failed.is_empty() {
+        "=== Update-Reparatursequenz abgeschlossen. Neustart empfohlen. ===".to_string()
+    } else {
+        format!(
+            "=== Update-Reparatursequenz mit Fehlern beendet: {}. Einzelheiten stehen weiter oben. ===",
+            failed.join(", ")
+        )
+    }
+}
+
 /// Executes a sequential Windows Update repair pipeline (reset -> DISM -> SFC) in a background thread.
 pub fn execute_wu_repair_sequence(app: AppHandle, id: String) {
     std::thread::spawn(move || {
         emit_log(&app, &id, "=== Update-Reparatursequenz gestartet ===");
-
-        // 1. Reset Update components
-        emit_log(
-            &app,
-            &id,
-            "[Schritt 1/3] Windows Update Komponenten werden zurückgesetzt...",
-        );
+        #[allow(unused_mut)]
+        let mut failed: Vec<&str> = Vec::new();
 
         #[cfg(target_os = "windows")]
         {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x08000000;
-            let steps = vec![
+            use crate::maintenance::{get_wu_reset_steps, run_logged_command, run_wu_reset_steps};
+
+            emit_log(
+                &app,
+                &id,
+                "[Schritt 1/3] Windows Update Komponenten werden zurückgesetzt...",
+            );
+            // The last step only starts a new search, which would collide with DISM.
+            if !run_wu_reset_steps(&app, &id, &get_wu_reset_steps()[..3]) {
+                failed.push("Update-Cache löschen");
+            }
+
+            // 3010: successful, restart required.
+            let repairs: [(&str, &str, &str, &[i32]); 2] = [
                 (
-                    "Dienste stoppen...",
-                    "net stop wuauserv & net stop bits & net stop cryptsvc",
+                    "DISM",
+                    "[Schritt 2/3] DISM RestoreHealth wird ausgeführt...",
+                    "dism /online /cleanup-image /restorehealth",
+                    &[0, 3010],
                 ),
                 (
-                    "SoftwareDistribution löschen...",
-                    "rd /s /q %systemroot%\\SoftwareDistribution",
-                ),
-                (
-                    "Dienste starten...",
-                    "net start wuauserv & net start bits & net start cryptsvc",
+                    "SFC",
+                    "[Schritt 3/3] SFC /scannow wird ausgeführt...",
+                    "sfc /scannow",
+                    &[0],
                 ),
             ];
-
-            for (desc, cmd) in steps {
-                emit_log(&app, &id, &format!("  -> {}", desc));
-                let child = Command::new("cmd.exe")
-                    .args(["/C", cmd])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .spawn();
-                if let Ok(mut c) = child {
-                    let _ = c.wait();
-                }
+            for (name, title, cmd, success_codes) in repairs {
+                emit_log(&app, &id, title);
+                let line = match run_logged_command(&app, &id, cmd) {
+                    Ok(code) if success_codes.contains(&code) => {
+                        format!("  ✅ {} erfolgreich", name)
+                    }
+                    Ok(code) => {
+                        failed.push(name);
+                        format!("  ❌ {} fehlgeschlagen (Exit Code: {})", name, code)
+                    }
+                    Err(e) => {
+                        failed.push(name);
+                        format!("  ❌ {} konnte nicht gestartet werden: {}", name, e)
+                    }
+                };
+                emit_log(&app, &id, &line);
             }
         }
 
-        // 2. DISM RestoreHealth
-        emit_log(
-            &app,
-            &id,
-            "[Schritt 2/3] DISM RestoreHealth wird ausgeführt...",
-        );
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x08000000;
-            let child = Command::new("cmd.exe")
-                .args(["/C", "dism /online /cleanup-image /restorehealth"])
-                .creation_flags(CREATE_NO_WINDOW)
-                .spawn();
-            if let Ok(mut c) = child {
-                let _ = c.wait();
-            }
-        }
-
-        // 3. SFC Scannow
-        emit_log(&app, &id, "[Schritt 3/3] SFC /scannow wird ausgeführt...");
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x08000000;
-            let child = Command::new("cmd.exe")
-                .args(["/C", "sfc /scannow"])
-                .creation_flags(CREATE_NO_WINDOW)
-                .spawn();
-            if let Ok(mut c) = child {
-                let _ = c.wait();
-            }
-        }
-
-        emit_log_finished(
-            &app,
-            &id,
-            "=== Update-Reparatursequenz abgeschlossen. Neustart empfohlen. ===",
-            true,
-        );
+        emit_log_finished(&app, &id, &repair_summary(&failed), true);
     });
 }
 
@@ -183,4 +168,16 @@ pub async fn run_catalog_entry(app: AppHandle, id: String) -> Result<(), String>
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repair_summary_names_failed_steps() {
+        assert!(repair_summary(&[]).contains("abgeschlossen"));
+        let text = repair_summary(&["DISM", "SFC"]);
+        assert!(text.contains("DISM, SFC") && !text.contains("abgeschlossen"));
+    }
 }

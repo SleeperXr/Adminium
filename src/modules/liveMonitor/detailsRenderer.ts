@@ -5,7 +5,11 @@
  * and device properties in the hero details grid.
  */
 
+import { escapeHtml } from "../../utils/html";
 import { type MonitorMetric } from "./deviceMatching";
+
+/** Shown instead of a value the system does not report. */
+const NOT_AVAILABLE = "N/A";
 
 /** CPUs without a temperature sensor report 0. */
 export function formatCpuTemp(temp: number | undefined): string {
@@ -71,40 +75,31 @@ export function getCpuHeroDetailItems(data: any, sysInfo: any): HeroDetailItem[]
     { label: "CPU-Temperatur", val: formatCpuTemp(data.cpu_temp) },
     {
       label: "Kerne / Threads",
-      val: `${sysInfo?.cpu_cores || sysInfo?.cores || "8"} / ${sysInfo?.cpu_threads || sysInfo?.threads || "16"}`,
+      val: `${sysInfo?.physical_cores || NOT_AVAILABLE} / ${sysInfo?.logical_cores || NOT_AVAILABLE}`,
     },
-    { label: "Prozessor", val: `${sysInfo?.cpu_model || sysInfo?.cpu || "CPU"}` },
-    { label: "Taktfrequenz", val: `${sysInfo?.cpu_clock_ghz || sysInfo?.clock || "3.80 GHz"}` },
-    { label: "Betriebszeit", val: `${sysInfo?.uptime || sysInfo?.os_uptime || "Aktiv"}` },
-    { label: "Prozesse", val: `${sysInfo?.process_count || "210"}` },
+    { label: "Prozessor", val: `${sysInfo?.cpu_name || NOT_AVAILABLE}` },
+    { label: "Betriebszeit", val: `${sysInfo?.uptime || NOT_AVAILABLE}` },
   ];
 }
 
-export function getRamHeroDetailItems(data: any, sysInfo: any): HeroDetailItem[] {
-  const availGb = Math.max(0, (data.ram_total_gb || 16) - (data.ram_used_gb || 0));
-  const speedStr = data.ram_speed || sysInfo?.ram_speed || "3600 MT/s";
-  const slotsStr = data.ram_slots || sysInfo?.ram_slots || "2 von 4";
-  const formFactorStr = data.ram_form_factor || "DIMM";
-  const cachedStr = data.ram_cached_gb ? `${data.ram_cached_gb.toFixed(1)} GB` : "12.9 GB";
+export function getRamHeroDetailItems(data: any, _sysInfo: any): HeroDetailItem[] {
+  const formatGb = (gb: number | undefined) => (gb ? `${gb.toFixed(1)} GB` : NOT_AVAILABLE);
+  const availGb = Math.max(0, (data.ram_total_gb || 0) - (data.ram_used_gb || 0));
   const commitStr =
     data.ram_committed_gb && data.ram_commit_limit_gb
       ? `${data.ram_committed_gb.toFixed(1)} / ${data.ram_commit_limit_gb.toFixed(1)} GB`
-      : "33.0 / 46.9 GB";
-  const pagedStr = data.ram_paged_pool_gb ? `${data.ram_paged_pool_gb.toFixed(1)} GB` : "1.5 GB";
-  const nonpagedStr = data.ram_nonpaged_pool_gb
-    ? `${data.ram_nonpaged_pool_gb.toFixed(1)} GB`
-    : "1.3 GB";
+      : NOT_AVAILABLE;
 
   return [
     { label: "In Verwendung", val: `${(data.ram_used_gb || 0).toFixed(1)} GB` },
     { label: "Verfügbar", val: `${availGb.toFixed(1)} GB` },
     { label: "Zugesichert", val: commitStr },
-    { label: "Im Cache", val: cachedStr },
-    { label: "Geschwindigkeit", val: speedStr },
-    { label: "Steckplätze", val: slotsStr },
-    { label: "Formfaktor", val: formFactorStr },
-    { label: "Ausgelagerter Pool", val: pagedStr },
-    { label: "Nicht ausgelagert", val: nonpagedStr },
+    { label: "Im Cache", val: formatGb(data.ram_cached_gb) },
+    { label: "Geschwindigkeit", val: data.ram_speed || NOT_AVAILABLE },
+    { label: "Steckplätze", val: data.ram_slots || NOT_AVAILABLE },
+    { label: "Formfaktor", val: data.ram_form_factor || NOT_AVAILABLE },
+    { label: "Ausgelagerter Pool", val: formatGb(data.ram_paged_pool_gb) },
+    { label: "Nicht ausgelagert", val: formatGb(data.ram_nonpaged_pool_gb) },
   ];
 }
 
@@ -117,7 +112,7 @@ export function getGpuHeroDetailItems(data: any, sysInfo: any): HeroDetailItem[]
     { label: "GPU-Modell", val: `${name}` },
     {
       label: "Treiberversion",
-      val: `${sysInfo?.gpu_driver || findSysGpu(sysInfo, name)?.driver || "Aktuell"}`,
+      val: `${findSysGpu(sysInfo, name)?.driver || NOT_AVAILABLE}`,
     },
   ];
   if (primary) {
@@ -180,8 +175,8 @@ export function renderHeroDetailsGrid(metric: MonitorMetric, data: any, sysInfo:
     .map(
       (it) => `
         <div class="hero-detail-item">
-          <span class="hero-detail-label">${it.label}</span>
-          <span class="hero-detail-val" title="${it.val}">${it.val}</span>
+          <span class="hero-detail-label">${escapeHtml(it.label)}</span>
+          <span class="hero-detail-val" title="${escapeHtml(it.val)}">${escapeHtml(it.val)}</span>
         </div>
       `
     )

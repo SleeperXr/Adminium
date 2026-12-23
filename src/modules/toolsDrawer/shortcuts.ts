@@ -2,6 +2,7 @@
  * @file shortcuts.ts - Slide-out Tools Drawer Shortcuts & Adapter Formatter
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 
@@ -67,21 +68,25 @@ function refreshIcons() {
   createIcons({ icons });
 }
 
-/** Renders the quick shortcuts grid in the Widget Hub using .shortcut-tile */
+let configuredIds = ["taskmgr", "services", "devmgmt", "eventvwr", "ncpa", "powershell"];
+
+/**
+ * Renders the quick shortcuts grid in the Widget Hub using .shortcut-tile.
+ * Without `selectedIds` the last selection stays, e.g. when the drawer opens.
+ */
 export function renderDrawerShortcuts(selectedIds?: string[]): void {
+  if (selectedIds) configuredIds = selectedIds;
   const container = document.getElementById("widget-shortcuts-grid");
   if (!container) return;
 
-  const defaults = ["taskmgr", "services", "devmgmt", "eventvwr", "ncpa", "powershell"];
-  const activeIds = selectedIds || defaults;
-  const activeShortcuts = AVAILABLE_SHORTCUTS.filter((sc) => activeIds.includes(sc.id));
+  const activeShortcuts = AVAILABLE_SHORTCUTS.filter((sc) => configuredIds.includes(sc.id));
 
   container.innerHTML = activeShortcuts
     .map(
       (sc) => `
-    <div class="shortcut-tile quick-launch-btn" data-cmd="${sc.cmd}">
-      <i data-lucide="${sc.icon || getShortcutIconName(sc)}"></i>
-      <span>${sc.name}</span>
+    <div class="shortcut-tile quick-launch-btn" data-cmd="${escapeHtml(sc.cmd)}">
+      <i data-lucide="${escapeHtml(sc.icon || getShortcutIconName(sc))}"></i>
+      <span>${escapeHtml(sc.name)}</span>
     </div>
   `
     )

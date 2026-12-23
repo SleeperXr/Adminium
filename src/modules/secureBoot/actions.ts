@@ -2,6 +2,7 @@
  * @file actions.ts - Secure Boot Command Invocations & Action Handlers
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { BitLockerKey, renderBitLockerKeys } from "./renderers";
 
@@ -110,7 +111,7 @@ export async function showBitLockerModal(): Promise<void> {
     const keys: BitLockerKey[] = await invoke("get_bitlocker_keys");
     renderBitLockerKeys(list, keys);
   } catch (err) {
-    list.innerHTML = `<div class="empty-state" style="color:var(--error)">Fehler: ${err}</div>`;
+    list.innerHTML = `<div class="empty-state" style="color:var(--error)">Fehler: ${escapeHtml(err)}</div>`;
   }
 }
 

@@ -91,8 +91,40 @@ export function bindNetworkScannerControls(systemInfoGetter?: () => any): void {
   ensureIpProfileListenersInitialized();
 }
 
+/** Scroll, threshold and spike controls above the ping graph. */
+export function bindPingGraphControls(graph: LatencyGraph): void {
+  const PAN_POINTS = 5;
+  const onClick = (id: string, action: () => void) =>
+    document.getElementById(id)?.addEventListener("click", action);
+
+  onClick("ping-graph-pan-left", () => graph.pan(-PAN_POINTS));
+  onClick("ping-graph-pan-right", () => graph.pan(PAN_POINTS));
+  onClick("ping-graph-pan-reset", () => graph.scrollToLatest());
+  onClick("ping-spike-prev", () => graph.jumpToSpike("prev"));
+  onClick("ping-spike-next", () => graph.jumpToSpike("next"));
+
+  const input = document.getElementById("ping-threshold-input") as HTMLInputElement | null;
+  const readThreshold = (): number | null => {
+    const value = Number(input?.value);
+    return value > 0 ? value : null;
+  };
+  graph.onSpikesChanged = (count) => {
+    for (const id of ["ping-spike-prev", "ping-spike-next"]) {
+      const button = document.getElementById(id) as HTMLButtonElement | null;
+      if (button) button.disabled = count === 0;
+    }
+    const label = document.getElementById("ping-spike-count");
+    if (label) {
+      label.textContent =
+        readThreshold() === null ? "" : `${count} ${count === 1 ? "Spitze" : "Spitzen"}`;
+    }
+  };
+  input?.addEventListener("input", () => graph.setThreshold(readThreshold()));
+}
+
 export function bindDiagnosticsControls(): LatencyGraph {
   const pingGraph = new LatencyGraph("ping-latency-canvas");
+  bindPingGraphControls(pingGraph);
 
   document
     .getElementById("ping-start-btn")

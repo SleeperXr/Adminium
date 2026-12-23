@@ -4,12 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import {
-  calculateSuggestedIp,
-  prefixToSubnetMask,
-  calculateSuggestedGateway,
-  applyCidrToProfileForm,
-} from "./profileForm";
+import { prefixToSubnetMask, suggestFromCidr, applyCidrToProfileForm } from "./profileForm";
 
 describe("profileForm Module", () => {
   beforeEach(() => {
@@ -22,17 +17,6 @@ describe("profileForm Module", () => {
       <input type="text" id="profile-gateway" />
       <input type="text" id="profile-dns1" />
     `;
-  });
-
-  describe("calculateSuggestedIp", () => {
-    it("converts network .0 address to .50", () => {
-      expect(calculateSuggestedIp("192.168.1.0")).toBe("192.168.1.50");
-      expect(calculateSuggestedIp("10.0.0.0")).toBe("10.0.0.50");
-    });
-
-    it("leaves host IP intact", () => {
-      expect(calculateSuggestedIp("192.168.1.15")).toBe("192.168.1.15");
-    });
   });
 
   describe("prefixToSubnetMask", () => {
@@ -48,20 +32,29 @@ describe("profileForm Module", () => {
       expect(prefixToSubnetMask(8)).toBe("255.0.0.0");
     });
 
-    it("defaults other prefixes to /24 mask", () => {
-      expect(prefixToSubnetMask(28)).toBe("255.255.255.0");
+    it("covers every other prefix", () => {
+      expect(prefixToSubnetMask(22)).toBe("255.255.252.0");
+      expect(prefixToSubnetMask(25)).toBe("255.255.255.128");
+      expect(prefixToSubnetMask(30)).toBe("255.255.255.252");
+      expect(prefixToSubnetMask(32)).toBe("255.255.255.255");
+      expect(prefixToSubnetMask(0)).toBe("0.0.0.0");
     });
   });
 
-  describe("calculateSuggestedGateway", () => {
-    it("generates .1 gateway address from IP", () => {
-      expect(calculateSuggestedGateway("192.168.178.50")).toBe("192.168.178.1");
-      expect(calculateSuggestedGateway("10.20.30.40")).toBe("10.20.30.1");
-    });
-
-    it("returns null for malformed IPs", () => {
-      expect(calculateSuggestedGateway("invalid")).toBeNull();
-      expect(calculateSuggestedGateway("192.168")).toBeNull();
+  describe("suggestFromCidr", () => {
+    it.each([
+      ["192.168.1.0/24", "192.168.1.50", 24, "192.168.1.1"],
+      ["10.0.0.0/8", "10.0.0.50", 8, "10.0.0.1"],
+      ["10.20.0.0/22", "10.20.0.50", 22, "10.20.0.1"],
+      ["10.20.2.15/22", "10.20.2.15", 22, "10.20.0.1"],
+      ["192.168.1.128/25", "192.168.1.178", 25, "192.168.1.129"],
+      ["192.168.1.64/29", "192.168.1.66", 29, "192.168.1.65"],
+      ["192.168.1.15", "192.168.1.15", 24, "192.168.1.1"],
+      ["192.168.1.1/24", "192.168.1.1", 24, ""],
+      ["10.0.0.4/31", "10.0.0.4", 31, ""],
+      ["invalid", "invalid", 24, ""],
+    ])("%s", (cidr, ip, prefix, gateway) => {
+      expect(suggestFromCidr(cidr)).toEqual({ ip, prefix, gateway });
     });
   });
 

@@ -13,12 +13,12 @@ import {
 
 vi.mock("./latencyGraph", () => {
   return {
-    LatencyGraph: vi.fn().mockImplementation(() => ({
-      setOptions: vi.fn(),
-      setSamples: vi.fn(),
-      push: vi.fn(),
-      draw: vi.fn(),
-    })),
+    LatencyGraph: class {
+      setOptions = vi.fn();
+      setSamples = vi.fn();
+      push = vi.fn();
+      draw = vi.fn();
+    },
   };
 });
 

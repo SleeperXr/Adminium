@@ -3,7 +3,6 @@
 use super::host_interaction;
 use super::profiles;
 use super::types::{IpProfile, NetworkState};
-use super::widget_shortcuts;
 use crate::error::AppError;
 use std::net::IpAddr;
 use tauri::{AppHandle, State};
@@ -56,29 +55,6 @@ pub async fn restore_ip_interface(
     interface: String,
 ) -> Result<String, AppError> {
     profiles::restore_ip_interface(Some(app), state, interface).await
-}
-
-#[tauri::command]
-pub async fn restore_all_ip_interfaces(
-    app: AppHandle,
-    state: State<'_, NetworkState>,
-) -> Result<String, AppError> {
-    profiles::restore_all_ip_interfaces(Some(app), state).await
-}
-
-#[tauri::command]
-pub async fn load_widget_shortcuts() -> Result<serde_json::Value, String> {
-    widget_shortcuts::load_widget_shortcuts().await
-}
-
-#[tauri::command]
-pub async fn save_widget_shortcuts(data: serde_json::Value) -> Result<(), String> {
-    widget_shortcuts::save_widget_shortcuts(data).await
-}
-
-#[tauri::command]
-pub async fn run_shortcut(cmd: String, fallback_cmd: Option<String>) -> Result<(), String> {
-    widget_shortcuts::run_shortcut(cmd, fallback_cmd).await
 }
 
 #[tauri::command]

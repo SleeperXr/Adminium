@@ -1,6 +1,7 @@
 //! # report.rs - Windows Update Compliance HTML Report Builder
 
 use super::eol::{format_date, get_current_date};
+use crate::html::escape_html;
 use serde_json::Value;
 
 const LOGO_BYTES: &[u8] = include_bytes!("../../../src/assets/logo.png");
@@ -57,22 +58,35 @@ pub struct RiskEvaluationContext<'a> {
     pub total_missing: u64,
 }
 
+/// "KB5001234, KB5005678", or "Ohne KB" for updates without an article.
+fn kb_label(item: &Value) -> String {
+    let numbers: Vec<String> = item
+        .get("kbNumbers")
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str())
+        .filter(|kb| !kb.is_empty())
+        .map(|kb| {
+            if kb.starts_with("KB") {
+                kb.to_string()
+            } else {
+                format!("KB{}", kb)
+            }
+        })
+        .collect();
+    if numbers.is_empty() {
+        "Ohne KB".to_string()
+    } else {
+        numbers.join(", ")
+    }
+}
+
 pub struct UpdateReportGenerator;
 
 impl UpdateReportGenerator {
     pub fn evaluate_risk_level(ctx: RiskEvaluationContext<'_>) -> RiskAssessment {
-        if ctx.eol_status == "EOL" {
-            if ctx.esu_active {
-                return RiskAssessment {
-                    risk_level: "MODERAT (EOL-ESU)",
-                    risk_bg: "#17a2b8",
-                    risk_text: format!(
-                        "INFO: System ({}) ist EOL ({}), aber durch ESU geschützt.",
-                        ctx.eol_friendly, ctx.eol_date_str
-                    ),
-                    compliance_status: "Bedingt Erfüllt (ESU)",
-                };
-            }
+        if ctx.eol_status == "EOL" && !ctx.esu_active {
             return RiskAssessment {
                 risk_level: "KRITISCH (EOL)",
                 risk_bg: "#6f42c1",
@@ -84,8 +98,19 @@ impl UpdateReportGenerator {
             };
         }
 
-        if ctx.eol_status == "SOON" {
-            return RiskAssessment {
+        // Missing critical and important updates outrank a support date that
+        // is only close, or covered by ESU; the date is then added to the text.
+        let lifecycle = match ctx.eol_status {
+            "EOL" => Some(RiskAssessment {
+                risk_level: "MODERAT (EOL-ESU)",
+                risk_bg: "#17a2b8",
+                risk_text: format!(
+                    "INFO: System ({}) ist EOL ({}), aber durch ESU geschützt.",
+                    ctx.eol_friendly, ctx.eol_date_str
+                ),
+                compliance_status: "Bedingt Erfüllt (ESU)",
+            }),
+            "SOON" => Some(RiskAssessment {
                 risk_level: "WARNUNG (BALD EOL)",
                 risk_bg: "#fd7e14",
                 risk_text: format!(
@@ -93,14 +118,19 @@ impl UpdateReportGenerator {
                     ctx.eol_friendly, ctx.eol_date_str
                 ),
                 compliance_status: "Gefährdet (Lifecycle)",
-            };
-        }
+            }),
+            _ => None,
+        };
+        let with_lifecycle = |text: &str| match &lifecycle {
+            Some(l) => format!("{text} {}", l.risk_text),
+            None => text.to_string(),
+        };
 
         if ctx.critical_count > 0 {
             return RiskAssessment {
                 risk_level: "KRITISCH",
                 risk_bg: "#dc3545",
-                risk_text: "Sofortiger Handlungsbedarf: Ransomware- und Remote-Code-Execution (RCE) Vektoren sind offen.".to_string(),
+                risk_text: with_lifecycle("Sofortiger Handlungsbedarf: Ransomware- und Remote-Code-Execution (RCE) Vektoren sind offen."),
                 compliance_status: "Nicht erfüllt (DSGVO-Risiko)",
             };
         }
@@ -109,10 +139,15 @@ impl UpdateReportGenerator {
             return RiskAssessment {
                 risk_level: "HOCH",
                 risk_bg: "#fd7e14",
-                risk_text: "Erhöhtes Risiko: Privilegien-Eskalation und mögliche Datenabflüsse."
-                    .to_string(),
+                risk_text: with_lifecycle(
+                    "Erhöhtes Risiko: Privilegien-Eskalation und mögliche Datenabflüsse.",
+                ),
                 compliance_status: "Gefährdet",
             };
+        }
+
+        if let Some(lifecycle) = lifecycle {
+            return lifecycle;
         }
 
         if ctx.total_missing > 0 {
@@ -154,22 +189,7 @@ impl UpdateReportGenerator {
 
         let mut missing_rows = String::new();
         for item in sorted_missing {
-            let kbs = item.get("kbNumbers").and_then(|v| v.as_array());
-            let kb_str = if let Some(arr) = kbs {
-                arr.iter()
-                    .map(|v| {
-                        let k = v.as_str().unwrap_or("");
-                        if k.starts_with("KB") {
-                            k.to_string()
-                        } else {
-                            format!("KB{}", k)
-                        }
-                    })
-                    .collect::<Vec<String>>()
-                    .join(", ")
-            } else {
-                "Ohne KB".to_string()
-            };
+            let kb_str = kb_label(&item);
 
             let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("-");
             let severity = item
@@ -190,7 +210,11 @@ impl UpdateReportGenerator {
 
             missing_rows.push_str(&format!(
                 "<tr><td><b>{}</b></td><td>{}</td><td><span class='badge {}'>{}</span></td><td>{}</td></tr>",
-                kb_str, title, badge_class, severity, date
+                escape_html(&kb_str),
+                escape_html(title),
+                badge_class,
+                escape_html(severity),
+                escape_html(&date)
             ));
         }
         missing_rows
@@ -213,29 +237,16 @@ impl UpdateReportGenerator {
 
         let mut installed_rows = String::new();
         for item in sorted_installed {
-            let kbs = item.get("kbNumbers").and_then(|v| v.as_array());
-            let kb_str = if let Some(arr) = kbs {
-                arr.iter()
-                    .map(|v| {
-                        let k = v.as_str().unwrap_or("");
-                        if k.starts_with("KB") {
-                            k.to_string()
-                        } else {
-                            format!("KB{}", k)
-                        }
-                    })
-                    .collect::<Vec<String>>()
-                    .join(", ")
-            } else {
-                "Ohne KB".to_string()
-            };
+            let kb_str = kb_label(&item);
 
             let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("-");
             let date = format_date(item.get("date").and_then(|v| v.as_str()).unwrap_or(""));
 
             installed_rows.push_str(&format!(
                 "<tr><td><b>{}</b></td><td>{}</td><td>{}</td></tr>",
-                kb_str, title, date
+                escape_html(&kb_str),
+                escape_html(title),
+                escape_html(&date)
             ));
         }
         installed_rows
@@ -262,16 +273,7 @@ impl UpdateReportGenerator {
         );
 
         let now = get_current_date();
-        let current_time = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let hour = (current_time / 3600) % 24;
-        let minute = (current_time / 60) % 60;
-        let check_date_str = format!(
-            "{:02}.{:02}.{} | {:02}:{:02}",
-            now.2, now.1, now.0, hour, minute
-        );
+        let check_date_str = chrono::Local::now().format("%d.%m.%Y | %H:%M").to_string();
         let doc_id = format!("SR{:02}{:02}{:02}", now.0 % 100, now.1, now.2);
 
         format!(
@@ -445,8 +447,8 @@ impl UpdateReportGenerator {
             risk_bg = risk.risk_bg,
             doc_id = doc_id,
             check_date_str = check_date_str,
-            hostname = hostname,
-            os_name = os_name,
+            hostname = escape_html(hostname),
+            os_name = escape_html(os_name),
             risk_text = risk.risk_text,
             crit_card_class = if critical_count > 0 { "critical" } else { "" },
             crit_color = if critical_count > 0 {
@@ -466,5 +468,29 @@ impl UpdateReportGenerator {
             missing_rows = missing_rows,
             installed_rows = installed_rows,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn rows_escape_titles_and_name_updates_without_kb() {
+        let updates = [json!({
+            "title": "<script>alert('x')</script> & more",
+            "kbNumbers": [],
+            "severity": "Critical"
+        })];
+        for rows in [
+            UpdateReportGenerator::build_missing_rows(&updates),
+            UpdateReportGenerator::build_installed_rows(&updates),
+        ] {
+            assert!(!rows.contains("<script>"), "{rows}");
+            assert!(rows.contains("&lt;script&gt;") && rows.contains("&amp; more"));
+            assert!(rows.contains("Ohne KB"));
+        }
+        assert_eq!(kb_label(&json!({"kbNumbers": ["1", "KB2"]})), "KB1, KB2");
     }
 }

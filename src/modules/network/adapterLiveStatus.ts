@@ -49,8 +49,8 @@ function renderAdditionalAddresses(statusData: any): string {
 function liveItem(label: string, value: string, valueClass = ""): string {
   return `
       <div class="live-item">
-        <span class="live-label">${label}</span>
-        <strong class="live-val ${valueClass}">${value}</strong>
+        <span class="live-label">${escapeHtml(label)}</span>
+        <strong class="live-val ${valueClass}">${escapeHtml(value)}</strong>
       </div>`;
 }
 
@@ -67,7 +67,7 @@ function renderAdapterStatusHtml(statusData: any, adapterName: string): string {
         <div class="profile-live-status-title-group">
           <strong class="profile-live-status-name" title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
           <span class="status-pill ${isUp ? "pill-active" : "pill-inactive"}">${isUp ? "🟢 Aktiv" : "🔴 Inaktiv"}</span>
-          <span class="status-pill pill-mode">${modeText}</span>
+          <span class="status-pill pill-mode">${escapeHtml(modeText)}</span>
         </div>
         <div class="profile-live-status-actions">
           <button id="btn-copy-adapter-info" class="btn btn-secondary btn-small copy-btn-compact" title="Schnittstellen-Details kopieren">
@@ -79,12 +79,12 @@ function renderAdapterStatusHtml(statusData: any, adapterName: string): string {
     </div>
 
     <div class="profile-live-status-grid">
-      ${liveItem("IPv4-Adresse", escapeHtml(statusData.ip) || "—", "live-ip")}
-      ${liveItem("Subnetzmaske", escapeHtml(statusData.netmask) || "—")}
-      ${liveItem("Standardgateway", escapeHtml(statusData.gateway) || "—")}
-      ${liveItem("DNS-Server", escapeHtml(dnsStr) || "—")}
-      ${liveItem("MAC-Adresse", escapeHtml(statusData.mac) || "—", "live-mac")}
-      ${liveItem("Geschwindigkeit", `⚡ ${escapeHtml(speedStr)}`, "live-speed")}
+      ${liveItem("IPv4-Adresse", statusData.ip || "—", "live-ip")}
+      ${liveItem("Subnetzmaske", statusData.netmask || "—")}
+      ${liveItem("Standardgateway", statusData.gateway || "—")}
+      ${liveItem("DNS-Server", dnsStr || "—")}
+      ${liveItem("MAC-Adresse", statusData.mac || "—", "live-mac")}
+      ${liveItem("Geschwindigkeit", `⚡ ${speedStr}`, "live-speed")}
       ${renderAdditionalAddresses(statusData)}
     </div>
   `;
@@ -208,7 +208,7 @@ export async function updateAdapterLiveStatus(
   statusBox.innerHTML = `
     <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; padding: 6px;">
       <i data-lucide="loader" class="spin" style="width: 14px; height: 14px;"></i>
-      <span>Lade Live-Status für '${adapterName}'...</span>
+      <span>Lade Live-Status für '${escapeHtml(adapterName)}'...</span>
     </div>
   `;
   refreshIcons();

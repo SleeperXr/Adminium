@@ -45,7 +45,11 @@ export function updateGaugeProgress(payload: GaugeProgressPayload, doc: Document
 export function updateQualityStats(payload: QualityStatsPayload, doc: Document = document): void {
   setTextById("speed-stat-ping", payload.ping.toFixed(1), doc);
   setTextById("speed-stat-jitter", payload.jitter.toFixed(1), doc);
-  setTextById("speed-stat-loss", payload.loss.toFixed(0), doc);
+  setTextById(
+    "speed-stat-loss",
+    payload.loss == null ? "N/A" : payload.loss.toFixed(1).replace(/\.0$/, ""),
+    doc
+  );
 
   if (payload.loaded_ping !== undefined) {
     setTextById("speed-stat-loaded-ping", payload.loaded_ping.toFixed(1), doc);

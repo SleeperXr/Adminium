@@ -228,28 +228,6 @@ pub fn log_perf(tag: String, duration_ms: f64, extra: Option<String>) {
 }
 
 #[tauri::command]
-pub fn search_scan_results(
-    state: State<'_, AppState>,
-    query: String,
-) -> Result<Vec<disk_analyzer::ScanNode>, String> {
-    let query_lc = query.trim().to_lowercase();
-    if query_lc.is_empty() {
-        return Ok(Vec::new());
-    }
-
-    let temp_nodes = state.temp_nodes.lock().map_err(|e| e.to_string())?;
-    let mut matches: Vec<disk_analyzer::ScanNode> = temp_nodes
-        .iter()
-        .filter(|n| n.name.to_lowercase().contains(&query_lc))
-        .map(convert_to_scan_node)
-        .collect();
-
-    matches.sort_by_key(|n| std::cmp::Reverse(n.size));
-    matches.truncate(100);
-    Ok(matches)
-}
-
-#[tauri::command]
 pub fn get_node_by_path(
     state: State<'_, AppState>,
     path: String,
@@ -306,57 +284,4 @@ pub fn show_window(window: tauri::Window) -> Result<(), String> {
     window.show().map_err(|e| e.to_string())?;
     let _ = window.set_focus();
     Ok(())
-}
-
-async fn find_first_mig_size(dir: &std::path::Path) -> Option<u64> {
-    let candidate_paths = [
-        dir.join("USMT.MIG"),
-        dir.join("USMT").join("USMT.MIG"),
-        dir.join("USMT").join("USMT").join("USMT.MIG"),
-    ];
-
-    for candidate in &candidate_paths {
-        if candidate.exists() {
-            if let Ok(meta) = tokio::fs::metadata(candidate).await {
-                return Some(meta.len());
-            }
-        }
-    }
-
-    if let Ok(mut entries) = tokio::fs::read_dir(dir).await {
-        while let Ok(Some(entry)) = entries.next_entry().await {
-            let entry_path = entry.path();
-            let is_mig = entry_path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.eq_ignore_ascii_case("mig"))
-                .unwrap_or(false);
-
-            if is_mig {
-                if let Ok(meta) = entry.metadata().await {
-                    return Some(meta.len());
-                }
-            }
-        }
-    }
-
-    None
-}
-
-/// Returns the size in bytes of a file or scans a folder for USMT.MIG size.
-#[tauri::command]
-pub async fn get_path_size_bytes(path: String) -> Result<u64, String> {
-    let p = std::path::Path::new(&path);
-    if p.is_file() {
-        let meta = tokio::fs::metadata(p).await.map_err(|e| e.to_string())?;
-        return Ok(meta.len());
-    }
-
-    if p.is_dir() {
-        if let Some(size) = find_first_mig_size(p).await {
-            return Ok(size);
-        }
-    }
-
-    Ok(0)
 }

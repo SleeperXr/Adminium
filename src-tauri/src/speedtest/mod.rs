@@ -115,7 +115,8 @@ pub fn abort_speedtest(state: State<'_, SpeedtestState>) -> Result<(), String> {
     state.cancel_event.store(true, Ordering::Relaxed);
 
     if let Ok(mut processes) = state.active_processes.lock() {
-        if let Some(mut child) = processes.remove("speedtest") {
+        // Only killed here: the runner removes and reaps it once its output ends.
+        if let Some(child) = processes.get_mut("ookla") {
             let _ = child.kill();
         }
     }

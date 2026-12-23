@@ -2,6 +2,7 @@
  * @file cleanupTargets.ts - Optimizer Cleanup Targets & Cache Flushing Engine
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { createIcons, icons } from "lucide";
 
@@ -28,14 +29,14 @@ export function buildTargetCardHtml(target: CleanupTarget): string {
   return `
     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
       <div style="display: flex; flex-direction: column;">
-        <strong style="font-size: 13px;">${target.name}</strong>
-        <span style="font-size: 11px; color: var(--text-secondary); word-break: break-all;">${target.path}</span>
+        <strong style="font-size: 13px;">${escapeHtml(target.name)}</strong>
+        <span style="font-size: 11px; color: var(--text-secondary); word-break: break-all;">${escapeHtml(target.path)}</span>
       </div>
-      <button id="opt-open-btn-${target.id}" class="btn btn-secondary btn-small" style="white-space: nowrap;">Öffnen</button>
+      <button id="opt-open-btn-${escapeHtml(target.id)}" class="btn btn-secondary btn-small" style="white-space: nowrap;">Öffnen</button>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px;">
-      <span>${target.description}</span>
-      <span id="opt-stats-${target.id}">Lade...</span>
+      <span>${escapeHtml(target.description)}</span>
+      <span id="opt-stats-${escapeHtml(target.id)}">Lade...</span>
     </div>
   `;
 }
@@ -119,7 +120,7 @@ export async function scanCleanupTargets(): Promise<void> {
     appendLog(logOutput, "[*] Scan abgeschlossen.");
   } catch (err) {
     if (listContainer) {
-      listContainer.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler: ${err}</p></div>`;
+      listContainer.innerHTML = `<div class="empty-state-small"><p class="text-error">Fehler: ${escapeHtml(err)}</p></div>`;
     }
     appendLog(logOutput, `[-] Scan fehlgeschlagen: ${err}`);
   } finally {

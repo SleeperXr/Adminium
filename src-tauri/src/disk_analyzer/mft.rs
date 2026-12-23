@@ -54,9 +54,6 @@ pub fn mft_scan(
     let cluster_size = params.cluster_size;
     let record_size = params.record_size;
 
-    use std::time::Instant;
-    let t0 = Instant::now();
-
     let (records, parent_to_children) =
         parse_mft_records(&volume_file, &runs, cluster_size, record_size, &aborted)?;
 
@@ -66,7 +63,6 @@ pub fn mft_scan(
         &records,
         &parent_to_children,
         &aborted,
-        t0,
         progress,
     )
 }
@@ -952,7 +948,6 @@ fn build_mft_tree(
     records: &HashMap<u64, RawRecord>,
     parent_to_children: &HashMap<u64, Vec<u64>>,
     aborted: &Arc<AtomicBool>,
-    t0: std::time::Instant,
     progress: &mut dyn FnMut(u64),
 ) -> Option<(Vec<TempNode>, HashMap<String, usize>)> {
     let start_frn = find_frn_for_path(search_path, parent_to_children, records)?;
@@ -1025,10 +1020,6 @@ fn build_mft_tree(
     }
 
     aggregate_sizes(&mut temp_nodes);
-    println!(
-        "[TIMING] TOTAL mft_scan: {:.3}s",
-        t0.elapsed().as_secs_f64()
-    );
     progress(count);
 
     Some((temp_nodes, path_to_index))

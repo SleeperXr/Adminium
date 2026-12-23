@@ -32,7 +32,8 @@ export interface DiskInfo {
   free: string;
   used: string;
   percent: number;
-  smart_ok: boolean;
+  /** null when the disk reports no health state. */
+  smart_ok: boolean | null;
 }
 
 export interface ScanResponse {

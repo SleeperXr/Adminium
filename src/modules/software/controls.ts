@@ -2,6 +2,7 @@
  * @file controls.ts - Software View Event Handlers & Lifecycle
  */
 
+import { invoke } from "@tauri-apps/api/core";
 import {
   getAllSoftware,
   setAllSoftware,
@@ -73,12 +74,26 @@ export function initializeSoftwareView(): void {
     }
   });
 
+  document.getElementById("soft-ctx-uninstall")?.addEventListener("click", () => {
+    const selected = getSelectedSoftware();
+    if (selected) uninstallSoftware(selected.name);
+  });
+
   document.addEventListener("click", () => {
     const ctx = document.getElementById("software-context-menu");
-    if (ctx) ctx.style.display = "none";
+    ctx?.classList.add("hidden");
   });
 
   loadSoftwareList();
+}
+
+export async function uninstallSoftware(name: string): Promise<void> {
+  if (!confirm(`Deinstallation von "${name}" starten?`)) return;
+  try {
+    await invoke("uninstall_software", { name });
+  } catch (e) {
+    alert(String(e));
+  }
 }
 
 export async function loadSoftwareList(force = false): Promise<void> {

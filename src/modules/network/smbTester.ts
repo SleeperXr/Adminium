@@ -2,6 +2,7 @@
  * @file smbTester.ts - SMB Share Connection & Permission Testing Controller
  */
 
+import { escapeHtml } from "../../utils/html";
 import { invoke } from "@tauri-apps/api/core";
 import { errorMessage } from "../../utils/errors";
 
@@ -34,7 +35,7 @@ function formatAuthStatusHtml(res: SmbTestResult, isGuestFallback: boolean): str
   if (isGuestFallback) {
     return `<span style="color:#fbbf24;">⚠ Auf Gast umgeleitet (User existiert nicht)</span>`;
   }
-  return `<span style="color:#f87171;">✗ Abgewiesen ${res.error_code ? `(${res.error_code})` : ""}</span>`;
+  return `<span style="color:#f87171;">✗ Abgewiesen ${res.error_code ? `(${escapeHtml(res.error_code)})` : ""}</span>`;
 }
 
 function formatReadStatusHtml(res: SmbTestResult, isGuestFallback: boolean): string {
@@ -65,7 +66,7 @@ function renderSmbTroubleshooting(troubleshooting: string[] | undefined): void {
   if (troubleshooting && troubleshooting.length > 0) {
     troubleContainer.classList.remove("hidden");
     troubleList.innerHTML = troubleshooting
-      .map((tip) => `<li style="margin-bottom: 4px;">${tip}</li>`)
+      .map((tip) => `<li style="margin-bottom: 4px;">${escapeHtml(tip)}</li>`)
       .join("");
   } else {
     troubleContainer.classList.add("hidden");

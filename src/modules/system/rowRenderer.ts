@@ -3,6 +3,7 @@
  */
 
 import { createIcons, icons } from "lucide";
+import { escapeHtml } from "../../utils/html";
 import { showStatusMsg } from "../../utils/status";
 
 function refreshIcons() {
@@ -33,17 +34,17 @@ export function renderRow(
   if (!copyable) {
     return `
       <div class="info-row">
-        <span class="row-label">${label}</span>
-        <span class="row-value ${highlightClass}" ${idAttr}>${value}</span>
+        <span class="row-label">${escapeHtml(label)}</span>
+        <span class="row-value ${highlightClass}" ${idAttr}>${escapeHtml(value)}</span>
       </div>
     `;
   }
   const targetId = customId || `val-${Math.random().toString(36).substr(2, 9)}`;
   return `
     <div class="info-row">
-      <span class="row-label">${label}</span>
+      <span class="row-label">${escapeHtml(label)}</span>
       <div class="row-value-wrapper">
-        <span class="row-value ${highlightClass}" id="${targetId}">${value}</span>
+        <span class="row-value ${highlightClass}" id="${targetId}">${escapeHtml(value)}</span>
         <button class="copy-btn" data-copy-target="${targetId}" title="Wert kopieren"><i data-lucide="copy"></i></button>
       </div>
     </div>
@@ -66,7 +67,13 @@ export function setupCopyListeners(container: HTMLElement): void {
   refreshIcons();
 }
 
+let footerCopyBound = false;
+
+/** Runs on every load of the system view, but the footer elements stay the same. */
 export function setupFooterCopyListeners(): void {
+  if (footerCopyBound) return;
+  footerCopyBound = true;
+
   document.getElementById("status-admin")?.addEventListener("click", () => {
     const text = document.getElementById("status-admin")?.textContent || "";
     const cleanVal = cleanStatusTextValue(text, "System: ");

@@ -2,6 +2,7 @@
  * @file table.ts - Command Catalog Table Filter & Rendering
  */
 
+import { escapeHtml } from "../../utils/html";
 import { CatalogEntry, categoryDisplayNames } from "./types";
 
 export function filterCatalogEntries(
@@ -56,10 +57,10 @@ export function renderCommandsTable(
     const adminShield = e.requires_admin ? "🛡️ " : "";
 
     html += `
-      <tr class="maint-row ${selectedClass}" data-id="${e.id}">
-        <td style="font-weight: 500;">${adminShield}${e.name}</td>
+      <tr class="maint-row ${selectedClass}" data-id="${escapeHtml(e.id)}">
+        <td style="font-weight: 500;">${adminShield}${escapeHtml(e.name)}</td>
         <td><span class="risk-badge ${riskClass}">${riskText}</span></td>
-        <td style="color: var(--text-secondary);">${e.estimated_duration}</td>
+        <td style="color: var(--text-secondary);">${escapeHtml(e.estimated_duration)}</td>
       </tr>
     `;
   });

@@ -17,6 +17,7 @@ import {
   isValidIpv4,
   isValidMask,
   loadProfileStore,
+  parseProfileDescription,
   readExtraIpRows,
   resetProfileStoreCache,
   restoreInterface,
@@ -161,16 +162,30 @@ describe("ipProfileService", () => {
       expect(label).toContain("Statisch");
     });
 
-    it("mentions how many secondary IPs a profile carries", () => {
-      const label = describeProfile(
-        buildProfile({
-          dhcp: false,
-          ip: "192.168.1.5",
-          mask: "24",
-          extraIps: [{ ip: "10.0.0.9", mask: "24" }],
-        })
-      );
-      expect(label).toContain("+1 Alias-IP");
+    it("keeps every value of a static profile", () => {
+      const input = {
+        dhcp: false,
+        ip: "10.20.1.5",
+        mask: "255.255.252.0",
+        gateway: "10.20.0.1",
+        dns1: "10.20.0.2",
+        dns2: "1.1.1.1",
+        extraIps: [
+          { ip: "10.0.0.9", mask: "24" },
+          { ip: "10.0.1.9", mask: "255.255.0.0" },
+        ],
+      };
+      expect(parseProfileDescription(describeProfile(buildProfile(input)))).toEqual(input);
+
+      const plain = { ...input, gateway: "", dns1: "", dns2: "", extraIps: [] };
+      expect(parseProfileDescription(describeProfile(buildProfile(plain)))).toEqual(plain);
+    });
+
+    it("reads entries of older versions", () => {
+      const entry = parseProfileDescription("10.0.0.5 / 255.255.252.0 +1 Alias-IP(s) (Statisch)");
+      expect(entry).toMatchObject({ ip: "10.0.0.5", mask: "255.255.252.0", extraIps: [] });
+      expect(entry?.gateway).toBeUndefined();
+      expect(parseProfileDescription("DHCP (automatisch)")).toBeNull();
     });
   });
 

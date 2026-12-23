@@ -30,6 +30,8 @@ export class LatencyGraph {
   private threshold: number | null = null;
   private spikeIndices: number[] = [];
   private activeSpikeIndex = -1;
+  /** Called after every change of the samples or the threshold. */
+  public onSpikesChanged: ((count: number) => void) | null = null;
 
   // Interactive Hover Tooltip
   private mouseX: number | null = null;
@@ -173,6 +175,15 @@ export class LatencyGraph {
     this.draw();
   }
 
+  /** Moves the visible section by `points` samples; negative goes back in time. */
+  public pan(points: number) {
+    if (!this.canvas) return;
+    this.autoScroll = false;
+    this.scrollOffset += points * this.dx * window.devicePixelRatio;
+    this.clampScrollOffset();
+    this.draw();
+  }
+
   public addSample(val: number | null) {
     this.samples.push(val);
     if (this.samples.length > 300) {
@@ -192,6 +203,7 @@ export class LatencyGraph {
     this.activeSpikeIndex = -1;
     this.scrollOffset = 0;
     this.autoScroll = true;
+    this.onSpikesChanged?.(0);
     this.draw();
   }
 
@@ -202,17 +214,16 @@ export class LatencyGraph {
   }
 
   private updateSpikes() {
-    if (this.threshold === null) {
-      this.spikeIndices = [];
-      return;
-    }
     this.spikeIndices = [];
-    for (let i = 0; i < this.samples.length; i++) {
-      const val = this.samples[i];
-      if (val !== null && val > this.threshold) {
-        this.spikeIndices.push(i);
+    if (this.threshold !== null) {
+      for (let i = 0; i < this.samples.length; i++) {
+        const val = this.samples[i];
+        if (val !== null && val > this.threshold) {
+          this.spikeIndices.push(i);
+        }
       }
     }
+    this.onSpikesChanged?.(this.spikeIndices.length);
   }
 
   public jumpToSpike(direction: "next" | "prev"): boolean {
@@ -262,6 +273,7 @@ export class LatencyGraph {
         dx: this.dx,
         mouseX: this.mouseX,
         mouseY: this.mouseY,
+        threshold: this.threshold,
       },
       width,
       height,

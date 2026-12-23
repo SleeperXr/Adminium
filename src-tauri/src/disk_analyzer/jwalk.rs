@@ -1,7 +1,7 @@
 use super::types::{ScanBackend, TempNode};
 use super::utils::{
-    get_cluster_size, get_extension_from_name, is_cloud_placeholder, logical_to_allocated,
-    parse_mtime,
+    filetime_to_unix_secs, get_cluster_size, get_extension_from_name, is_cloud_placeholder,
+    logical_to_allocated,
 };
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -219,7 +219,7 @@ fn process_jwalk_entry(
         get_extension_from_name(&name_str)
     };
 
-    let mtime = parse_mtime(&format!("{}", entry.last_write_time));
+    let mtime = filetime_to_unix_secs(entry.last_write_time);
     let file_index = Some(entry.file_id as u64 & 0x0000_FFFF_FFFF_FFFF);
 
     let child_idx = state.temp_nodes.len();

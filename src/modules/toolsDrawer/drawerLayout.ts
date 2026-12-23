@@ -88,6 +88,12 @@ export function toggleToolsDrawer(): void {
   }
 }
 
+/** Shows or hides the Widget Hub, as chosen in the settings. */
+export function applyWidgetHubEnabled(enabled: boolean): void {
+  if (!enabled) closeToolsDrawer();
+  document.getElementById("tools-drawer-handle")?.classList.toggle("hidden", !enabled);
+}
+
 export function closeToolsDrawer(): void {
   const drawer = document.getElementById("tools-drawer");
   const overlay = document.getElementById("tools-drawer-overlay");

@@ -3,37 +3,58 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage } from "../../utils/errors";
+import { showStatusMsg } from "../../utils/status";
+import { refreshPowerSettings } from "./powerCard";
+
+function reportFailure(err: unknown): void {
+  console.error("Failed to change power settings:", err);
+  showStatusMsg(`Energie-Einstellung nicht geändert: ${errorMessage(err)}`);
+}
+
+function setupDrawerToggle(): void {
+  const button = document.getElementById("power-expand-btn");
+  const drawer = document.getElementById("power-details-drawer");
+  if (!button || !drawer) return;
+
+  const setOpen = (open: boolean) => {
+    drawer.classList.toggle("collapsed", !open);
+    // Collapsed content is only invisible; inert keeps it out of the tab order.
+    drawer.toggleAttribute("inert", !open);
+    button.setAttribute("aria-expanded", `${open}`);
+  };
+  setOpen(false);
+  button.addEventListener("click", () => setOpen(drawer.classList.contains("collapsed")));
+}
 
 export function setupPowerControlHandlers(): void {
-  document.querySelectorAll<HTMLElement>(".segmented-control").forEach((control) => {
-    const settingKey = control.dataset.setting;
-    control.querySelectorAll<HTMLButtonElement>(".btn-segment").forEach((btn) => {
+  setupDrawerToggle();
+
+  document.querySelectorAll<HTMLElement>(".segmented-control[data-setting]").forEach((control) => {
+    const typeKey = control.dataset.setting;
+    control.querySelectorAll<HTMLButtonElement>(".segment-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const val = parseInt(btn.dataset.value || "0", 10);
         try {
-          if (settingKey) {
-            await invoke("set_button_action", { typeKey: settingKey, valueIndex: val });
-          }
+          await invoke("set_button_action", { typeKey, valueIndex: Number(btn.dataset.value) });
         } catch (err) {
-          console.error(`Failed to set power setting ${settingKey}:`, err);
+          reportFailure(err);
         }
+        await refreshPowerSettings(true);
       });
     });
   });
 
   const fastStartTgl = document.getElementById("fast-start-toggle") as HTMLInputElement | null;
-  if (fastStartTgl) {
-    fastStartTgl.addEventListener("change", async () => {
-      try {
-        await invoke("set_fast_start", { enabled: fastStartTgl.checked });
-      } catch (err) {
-        console.error("Failed to set fast start:", err);
-        fastStartTgl.checked = !fastStartTgl.checked;
-      }
-    });
-  }
+  fastStartTgl?.addEventListener("change", async () => {
+    try {
+      await invoke("set_fast_start", { enabled: fastStartTgl.checked });
+    } catch (err) {
+      reportFailure(err);
+    }
+    await refreshPowerSettings(true);
+  });
 
-  document.getElementById("btn-open-power-cpl")?.addEventListener("click", () => {
-    invoke("open_power_control_panel").catch((err) => console.error(err));
+  document.getElementById("win-power-settings-btn")?.addEventListener("click", () => {
+    invoke("open_power_control_panel").catch(reportFailure);
   });
 }

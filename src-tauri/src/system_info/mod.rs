@@ -19,9 +19,12 @@
 
 pub mod cache;
 pub mod dialogs;
+pub mod disk_telemetry;
 pub mod gpu_telemetry;
 pub mod hardware;
 pub mod live_telemetry;
+#[cfg(target_os = "windows")]
+mod pdh;
 pub mod power;
 pub mod powershell;
 pub mod security;
@@ -124,19 +127,6 @@ pub fn open_power_control_panel() -> Result<(), String> {
 #[tauri::command]
 pub async fn save_file_dialog(default_name: Option<String>) -> Result<String, String> {
     dialogs::save_file_dialog(default_name).await
-}
-
-#[tauri::command]
-pub async fn select_folder_dialog(title: Option<String>) -> Result<String, String> {
-    dialogs::select_folder_dialog(title).await
-}
-
-#[tauri::command]
-pub async fn select_file_dialog(
-    title: Option<String>,
-    filter: Option<String>,
-) -> Result<String, String> {
-    dialogs::select_file_dialog(title, filter).await
 }
 
 #[tauri::command]
@@ -243,7 +233,7 @@ pub mod system_info_tests {
             free: "250 GB".to_string(),
             used: "250 GB".to_string(),
             percent: 50.0,
-            smart_ok: true,
+            smart_ok: Some(true),
         };
 
         let json = serde_json::to_string(&disk).unwrap();

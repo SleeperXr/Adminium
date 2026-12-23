@@ -4,7 +4,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { startVitalStatsPolling } from "../liveMonitor";
-import { renderDrawerShortcuts } from "../toolsDrawer";
+import { applyWidgetHubEnabled, renderDrawerShortcuts } from "../toolsDrawer";
 import { applyZoomScale } from "./zoomScale";
 import { DEFAULT_APP_SETTINGS, type AppSettings } from "./types";
 
@@ -36,36 +36,51 @@ function getCheckboxChecked(id: string, defaultVal: boolean): boolean {
   return toggle ? toggle.checked : defaultVal;
 }
 
-export async function loadAppSettings(): Promise<void> {
+/** Shows the autostart entry Windows really has, not a remembered value. */
+async function showAutostartStatus(): Promise<void> {
+  const toggle = document.getElementById("settings-autostart-toggle") as HTMLInputElement | null;
+  if (!toggle) return;
   try {
-    const settings: any = await invoke("load_app_settings");
+    toggle.checked = await invoke<boolean>("get_autostart_status");
+  } catch (err) {
+    console.error("Failed to read autostart status:", err);
+  }
+}
 
-    const scrollSpeed = settings.SCROLL_SPEED ?? "4";
+export async function loadAppSettings(): Promise<void> {
+  void showAutostartStatus();
+  try {
+    const settings = await invoke<Partial<Record<keyof AppSettings, any>>>("load_app_settings");
+
+    const scrollSpeed = `${settings.SCROLL_SPEED ?? "4"}`;
     setInputValueAndText("settings-scroll-speed", "settings-scroll-speed-val", scrollSpeed);
 
-    const scaleNum = parseInt(settings.UI_SCALE ?? "100", 10);
+    const scaleNum = parseInt(settings.UI_SCALE ?? "100", 10) || 100;
     setInputValueAndText("settings-ui-scale", "settings-ui-scale-val", `${scaleNum}`, "%");
     applyZoomScale(scaleNum);
 
     const rate = settings.REFRESH_RATE ?? "3000";
     setInputValueAndText("settings-refresh-rate", "settings-refresh-rate-val", `${rate}`);
-    startVitalStatsPolling(parseInt(`${rate}`, 10));
-
-    const heavy = settings.HEAVY_REFRESH ?? "60";
-    setInputValueAndText("settings-heavy-refresh", "settings-heavy-refresh-val", `${heavy}`);
+    startVitalStatsPolling(parseInt(`${rate}`, 10) || 3000);
 
     const hubToggle = document.getElementById("settings-hub-toggle") as HTMLInputElement | null;
-    if (hubToggle) hubToggle.checked = settings.HUB_ENABLED !== false;
+    const hubEnabled = settings.HUB_ENABLED !== false;
+    if (hubToggle) hubToggle.checked = hubEnabled;
+    applyWidgetHubEnabled(hubEnabled);
 
-    const autostartToggle = document.getElementById(
-      "settings-autostart-toggle"
-    ) as HTMLInputElement | null;
-    if (autostartToggle) autostartToggle.checked = !!settings.AUTOSTART_ENABLED;
+    const shortcuts = Array.isArray(settings.CUSTOM_SHORTCUTS)
+      ? settings.CUSTOM_SHORTCUTS
+      : appSettings.CUSTOM_SHORTCUTS;
+    renderDrawerShortcuts(shortcuts);
 
-    if (settings.CUSTOM_SHORTCUTS) {
-      appSettings.CUSTOM_SHORTCUTS = settings.CUSTOM_SHORTCUTS;
-      renderDrawerShortcuts(settings.CUSTOM_SHORTCUTS);
-    }
+    // Other modules read these values, e.g. the scroll speed on every wheel event.
+    appSettings = {
+      SCROLL_SPEED: scrollSpeed,
+      UI_SCALE: scaleNum,
+      REFRESH_RATE: rate,
+      HUB_ENABLED: hubEnabled,
+      CUSTOM_SHORTCUTS: shortcuts,
+    };
   } catch (err) {
     console.error("Failed to load app settings:", err);
   }
@@ -76,9 +91,7 @@ export async function saveAppSettings(): Promise<void> {
     SCROLL_SPEED: getInputValue("settings-scroll-speed", "4"),
     UI_SCALE: getInputValue("settings-ui-scale", "100"),
     REFRESH_RATE: getInputValue("settings-refresh-rate", "3000"),
-    HEAVY_REFRESH: getInputValue("settings-heavy-refresh", "60"),
     HUB_ENABLED: getCheckboxChecked("settings-hub-toggle", true),
-    AUTOSTART_ENABLED: getCheckboxChecked("settings-autostart-toggle", false),
     CUSTOM_SHORTCUTS: appSettings.CUSTOM_SHORTCUTS || [
       "taskmgr",
       "services",
